@@ -1412,7 +1412,7 @@ function updatePlayer(dt) {
   const target = dir * SPEED;
   if (P.launched && !P.grounded) {
     // flying off a swing: keep the momentum, steering only brakes a little
-    if (dir && Math.sign(dir) !== Math.sign(P.vx)) P.vx = damp(P.vx, target, 2.5, dt);
+    if (dir && Math.sign(dir) !== Math.sign(P.vx)) P.vx = damp(P.vx, target, 5, dt);
     else if (dir && Math.abs(P.vx) < SPEED) P.vx = damp(P.vx, target, 6, dt);
   } else {
     P.vx = damp(P.vx, target, P.grounded ? 18 : 9, dt);
@@ -1529,9 +1529,9 @@ function updateHang(dt) {
 }
 function releaseSwing(jump) {
   const s = P.hang;
-  const v = s.w * s.r * 1.15;          // the bigger the swing, the faster (and further) you fly
+  const v = s.w * s.r * 0.85;          // the bigger the swing, the faster (and further) you fly
   P.vx = v * Math.cos(s.th);
-  P.vy = v * Math.sin(s.th) + (jump ? 4.5 : 0);
+  P.vy = v * Math.sin(s.th) + (jump ? 3.2 : 0);
   s.sw.th = s.th; s.sw.w = s.w;
   P.hang = null; P.lastSwing = s.sw; P.grabCD = 0.45; P.launched = true; P.coyote = 0; P.wasGround = false;
   if (jump) { SFX.jump(); P.squash = -0.2; burst(P.x, P.y + 1, 0.2, 0xffffff, 6, 2, { life: 0.35, size: 0.25 }); }
