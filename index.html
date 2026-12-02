@@ -52,7 +52,7 @@
   .round.off { opacity: .45; }
 
   #banner {
-    position: absolute; left: 50%; top: 19%; transform: translate(-50%,-50%); font-size: 40px; font-weight: 700;
+    position: fixed; left: 50%; top: 19%; transform: translate(-50%,-50%); font-size: 40px; pointer-events: none; z-index: 5; font-weight: 700;
     text-shadow: 0 4px 0 rgba(0,0,0,.45); opacity: 0; transition: opacity .5s; white-space: nowrap; color: var(--gold);
   }
   #banner.show { opacity: 1; }
@@ -119,7 +119,7 @@
   .big-btn svg { width: 34px; height: 34px; }
   .row { display: flex; gap: 14px; align-items: center; justify-content: center; flex-wrap: wrap; }
   .lvl {
-    width: 78px; height: 92px; border-radius: 18px; border: 3px solid rgba(255,255,255,.4); background: rgba(255,255,255,.12);
+    width: 70px; height: 78px; border-radius: 18px; border: 3px solid rgba(255,255,255,.4); background: rgba(255,255,255,.12);
     color: #fff; font: inherit; font-weight: 700; font-size: 18px; cursor: pointer; display: flex; flex-direction: column;
     align-items: center; justify-content: center; gap: 2px; padding: 4px;
   }
@@ -135,6 +135,10 @@
   .gem-big { width: 110px; height: 110px; animation: spin 2.4s ease-in-out infinite; filter: drop-shadow(0 0 18px #7fe7ff); }
   @keyframes spin { 50% { transform: translateY(-8px) scale(1.06); } }
 
+  #lvlRow { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+  .strip { flex-wrap: nowrap; gap: 10px; }
+  .stripLab { font-size: 30px; width: 40px; }
+  #flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity 1.4s ease-out; }
   #fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .35s; }
   #fade.on { opacity: 1; }
 
@@ -154,8 +158,13 @@
     .pill { font-size: 22px; }
     .round { width: 44px; height: 44px; }
     h1 { font-size: 44px; }
-    .lvl { width: 66px; height: 78px; }
-    .lvl svg { width: 32px; height: 32px; }
+    .lvl { width: 56px; height: 60px; border-radius: 14px; }
+    .lvl svg { width: 26px; height: 26px; }
+    .lvl .num { font-size: 20px; }
+    .stripLab { font-size: 24px; width: 30px; }
+    #lvlRow { gap: 6px; }
+    .strip { gap: 8px; }
+    h1 { font-size: 38px; }
     .big-btn { font-size: 28px; padding: 8px 30px; }
     .screen { gap: 10px; }
   }
@@ -201,12 +210,13 @@
     <button class="round" id="btnMusic" aria-label="Musik"><svg><use href="#i-music"/></svg></button>
     <button class="round" id="btnPause" aria-label="Pause"><svg><use href="#i-pause"/></svg></button>
   </div>
-  <div id="banner"></div>
   <div id="excl">!</div>
   <div class="bubble" id="bubbleW"></div>
   <div class="bubble" id="bubbleH"></div>
   <div id="vignette"></div>
 </div>
+
+<div id="banner"></div>
 
 <div id="controls">
   <div class="ctl" id="cLeft" data-k="left">
@@ -258,6 +268,11 @@
   </div>
 </div>
 
+<div class="screen" id="sCine" style="background:none;justify-content:flex-end;padding-bottom:26px">
+  <button class="big-btn green" id="btnCine"><svg><use href="#i-play"/></svg><span id="tGo">Weiter</span></button>
+</div>
+
+<div id="flash"></div>
 <div id="fade"></div>
 <div id="rotate">
   <svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2" fill="none" stroke="#fff" stroke-width="1.6"/><circle cx="12" cy="19" r="1" fill="#fff"/></svg>

@@ -24,11 +24,31 @@ is in `lib/`. On tablets and phones, hold the device in **landscape**.
 
 ## Levels
 
+**Part 1: Wichtel 🎅**
+
 1. The hallway: learn to jump (no light yet)
 2. The living room: the first grown-up comes in, so hide!
 3. The kitchen: stairs made of books
 4. The kids' room: a block tower and toys
-5. The Christmas room: tree, fireplace, presents, and lots of light checks
+5. The Christmas room: at the end, climb the big Christmas tree. The diamond is the star on top.
+   The grown-up keeps coming back. Ducking on a branch makes you drop down, so get down to
+   the floor quickly and hide there.
+
+After room 5, the five diamonds turn the Wichtel into **Super-Wichtel**: big biceps, a cape,
+and he can hang on the candy-striped ropes.
+
+**Part 2: Super-Wichtel 💪**
+
+6. The bathroom
+7. The study
+8. The attic
+9. The playroom
+10. Christmas night
+
+Big holes have ropes with golden rings. Jump to a ring to grab it, then hold the arrow in the
+direction you want to swing. Press jump to let go. The bigger the swing, the further you fly.
+There is solid ground between the holes, so you can always duck and hide. After room 10, the
+diamonds crown him **Wichtel-König**.
 
 Your progress (unlocked rooms, diamonds, best gummy-bear count) is saved in the browser.
 The game is in German by default. The **EN/DE** button on the title screen switches to English and back.
