@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0a0f24">
+<title>Wichtel-Abenteuer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ui: rgba(255,255,255,0.20);
+    --ui-border: rgba(255,255,255,0.45);
+    --gold: #ffd166;
+    --red: #e63946;
+    --night: #0a0f24;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden; background: var(--night);
+    font-family: "Fredoka", "Comic Sans MS", "Chalkboard SE", system-ui, sans-serif;
+    color: #fff; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    touch-action: none; overscroll-behavior: none;
+  }
+  #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+  /* ---------- HUD ---------- */
+  #hud { position: fixed; inset: 0; pointer-events: none; display: none; }
+  #hud.on { display: block; }
+  .pill {
+    position: absolute; top: max(10px, env(safe-area-inset-top)); display: flex; align-items: center; gap: 8px;
+    background: rgba(0,0,0,0.35); border: 2px solid rgba(255,255,255,0.25); border-radius: 999px;
+    padding: 4px 14px 4px 8px; font-size: 26px; font-weight: 700; text-shadow: 0 2px 0 rgba(0,0,0,.4);
+  }
+  #bearPill { left: max(12px, env(safe-area-inset-left)); }
+  #bearPill svg { width: 30px; height: 36px; }
+  #bearPill.pop { animation: pop .25s ease-out; }
+  @keyframes pop { 50% { transform: scale(1.18); } }
+  #gemPill { left: 50%; transform: translateX(-50%); gap: 4px; padding: 6px 12px; }
+  #gemPill svg { width: 26px; height: 26px; opacity: .25; }
+  #gemPill svg.got { opacity: 1; filter: drop-shadow(0 0 6px #7fe7ff); }
+  #gemPill svg.cur { opacity: .6; animation: bob 1s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(-3px); } }
+  #topRight { position: absolute; top: max(10px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); display: flex; gap: 10px; pointer-events: auto; }
+  .round {
+    width: 50px; height: 50px; border-radius: 50%; border: 2px solid var(--ui-border); background: var(--ui);
+    color: #fff; font: inherit; font-size: 24px; display: grid; place-items: center; cursor: pointer; padding: 0;
+  }
+  .round svg { width: 26px; height: 26px; }
+  .round.off { opacity: .45; }
+
+  #banner {
+    position: absolute; left: 50%; top: 26%; transform: translate(-50%,-50%); font-size: 46px; font-weight: 700;
+    text-shadow: 0 4px 0 rgba(0,0,0,.45); opacity: 0; transition: opacity .5s; white-space: nowrap; color: var(--gold);
+  }
+  #banner.show { opacity: 1; }
+
+  .bubble {
+    position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); pointer-events: none;
+    background: #fff; color: #222; font-weight: 700; font-size: 24px; padding: 8px 16px; border-radius: 18px;
+    box-shadow: 0 4px 0 rgba(0,0,0,.25); white-space: nowrap; display: none;
+  }
+  .bubble::after {
+    content: ""; position: absolute; left: 50%; bottom: -12px; margin-left: -10px;
+    border: 10px solid transparent; border-top-color: #fff; border-bottom: 0;
+  }
+  .bubble.show { display: block; animation: bubbleIn .2s ease-out; }
+  .bubble.alarm { background: var(--red); color: #fff; font-size: 30px; }
+  .bubble.alarm::after { border-top-color: var(--red); }
+  .bubble.big { font-size: 30px; }
+  @keyframes bubbleIn { from { transform: translate(-50%, -100%) scale(.4); } }
+
+  #excl {
+    position: absolute; left: 0; top: 0; transform: translate(-50%,-100%); font-size: 64px; font-weight: 700;
+    color: var(--gold); text-shadow: 0 0 12px #ff9f1c, 0 3px 0 #000; display: none; animation: shake .25s infinite;
+  }
+  @keyframes shake { 25% { margin-left: -3px; } 75% { margin-left: 3px; } }
+
+  #vignette { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s;
+    box-shadow: inset 0 0 120px 30px rgba(255,60,40,.55); }
+
+  /* ---------- Touch controls ---------- */
+  #controls { position: fixed; inset: 0; pointer-events: none; display: none; }
+  #controls.on { display: block; }
+  .ctl {
+    position: absolute; pointer-events: auto; border-radius: 50%; width: 96px; height: 96px;
+    background: var(--ui); border: 3px solid var(--ui-border); display: grid; place-items: center;
+    touch-action: none; transition: transform .06s, background .06s;
+    backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
+  }
+  .ctl svg { width: 56%; height: 56%; opacity: .9; pointer-events: none; }
+  .ctl.down { background: rgba(255,255,255,0.42); transform: scale(.92); }
+  .ctl.pulse { animation: pulse .6s ease-in-out infinite; border-color: var(--gold); }
+  @keyframes pulse { 50% { transform: scale(1.15); background: rgba(255,209,102,.5); } }
+  #cLeft  { left: max(18px, env(safe-area-inset-left)); bottom: 18px; }
+  #cRight { left: calc(max(18px, env(safe-area-inset-left)) + 112px); bottom: 18px; }
+  #cDuck  { right: calc(max(18px, env(safe-area-inset-right)) + 116px); bottom: 18px; }
+  #cJump  { right: max(18px, env(safe-area-inset-right)); bottom: 64px; width: 110px; height: 110px; }
+
+  /* ---------- Screens ---------- */
+  .screen {
+    position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center;
+    gap: 14px; text-align: center; padding: 16px; background: radial-gradient(ellipse at center, rgba(10,15,36,.35), rgba(10,15,36,.85));
+  }
+  .screen.on { display: flex; }
+  h1 { margin: 0; font-size: clamp(38px, 8vw, 78px); line-height: 1; color: var(--gold);
+       text-shadow: 0 5px 0 #b5462e, 0 10px 18px rgba(0,0,0,.5); letter-spacing: 1px; }
+  h2 { margin: 0; font-size: clamp(32px, 6vw, 58px); color: var(--gold); text-shadow: 0 4px 0 #b5462e; }
+  .big-btn {
+    font: inherit; font-weight: 700; font-size: 34px; color: #fff; border: 0; border-radius: 999px; padding: 12px 38px;
+    background: linear-gradient(#ff5a5f, #d62839); box-shadow: 0 6px 0 #8f1424, 0 10px 20px rgba(0,0,0,.4);
+    cursor: pointer; display: inline-flex; align-items: center; gap: 10px;
+  }
+  .big-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #8f1424; }
+  .big-btn.green { background: linear-gradient(#4cd37a, #22a356); box-shadow: 0 6px 0 #146b37, 0 10px 20px rgba(0,0,0,.4); }
+  .big-btn.blue { background: linear-gradient(#5aa9ff, #2a6fd6); box-shadow: 0 6px 0 #18438a, 0 10px 20px rgba(0,0,0,.4); }
+  .big-btn svg { width: 34px; height: 34px; }
+  .row { display: flex; gap: 14px; align-items: center; justify-content: center; flex-wrap: wrap; }
+  .lvl {
+    width: 78px; height: 92px; border-radius: 18px; border: 3px solid rgba(255,255,255,.4); background: rgba(255,255,255,.12);
+    color: #fff; font: inherit; font-weight: 700; font-size: 18px; cursor: pointer; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 2px; padding: 4px;
+  }
+  .lvl svg { width: 40px; height: 40px; }
+  .lvl .num { font-size: 22px; }
+  .lvl.locked { opacity: .35; cursor: default; }
+  .lvl.done { border-color: #7fe7ff; box-shadow: 0 0 14px rgba(127,231,255,.5); }
+  .lvl .bb { font-size: 14px; opacity: .85; display: flex; align-items: center; gap: 2px; }
+  .lvl .bb svg { width: 12px; height: 15px; }
+  .hint { font-size: 16px; opacity: .7; }
+  .result { font-size: 40px; font-weight: 700; display: flex; gap: 10px; align-items: center; }
+  .result svg { width: 40px; height: 48px; }
+  .gem-big { width: 110px; height: 110px; animation: spin 2.4s ease-in-out infinite; filter: drop-shadow(0 0 18px #7fe7ff); }
+  @keyframes spin { 50% { transform: translateY(-8px) scale(1.06); } }
+
+  #fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .35s; }
+  #fade.on { opacity: 1; }
+
+  #rotate { position: fixed; inset: 0; background: var(--night); display: none; flex-direction: column;
+    align-items: center; justify-content: center; gap: 20px; font-size: 28px; text-align: center; padding: 30px; z-index: 10; }
+  #rotate svg { width: 120px; height: 120px; animation: rot 2s ease-in-out infinite; }
+  @keyframes rot { 0%,30% { transform: rotate(0); } 60%,100% { transform: rotate(-90deg); } }
+  @media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
+
+  #nogl { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; font-size: 24px; padding: 30px; text-align: center; }
+
+  @media (max-height: 420px) {
+    .ctl { width: 82px; height: 82px; }
+    #cRight { left: calc(max(14px, env(safe-area-inset-left)) + 96px); }
+    #cDuck { right: calc(max(14px, env(safe-area-inset-right)) + 100px); }
+    #cJump { width: 94px; height: 94px; bottom: 52px; }
+    .pill { font-size: 22px; }
+    .round { width: 44px; height: 44px; }
+    h1 { font-size: 44px; }
+    .lvl { width: 66px; height: 78px; }
+    .lvl svg { width: 32px; height: 32px; }
+    .big-btn { font-size: 28px; padding: 8px 30px; }
+    .screen { gap: 10px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<!-- SVG symbols -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="i-bear" viewBox="0 0 40 48">
+      <g fill="#ff4d6d" stroke="#b3123b" stroke-width="2">
+        <circle cx="11" cy="8" r="5"/><circle cx="29" cy="8" r="5"/>
+        <ellipse cx="20" cy="33" rx="11" ry="12"/>
+        <circle cx="8" cy="28" r="4.5"/><circle cx="32" cy="28" r="4.5"/>
+        <circle cx="12" cy="43" r="4.5"/><circle cx="28" cy="43" r="4.5"/>
+        <circle cx="20" cy="15" r="10"/>
+      </g>
+      <circle cx="16" cy="13" r="1.8" fill="#7a0b25"/><circle cx="24" cy="13" r="1.8" fill="#7a0b25"/>
+      <ellipse cx="20" cy="18" rx="3.5" ry="2.5" fill="#ff8fa3"/>
+    </symbol>
+    <symbol id="i-gem" viewBox="0 0 40 40">
+      <polygon points="10,4 30,4 38,14 20,37 2,14" fill="#5fd8ff" stroke="#e8fbff" stroke-width="2" stroke-linejoin="round"/>
+      <polygon points="10,4 16,14 20,37 2,14" fill="#2fa8e0"/>
+      <polygon points="30,4 24,14 20,37 38,14" fill="#8ae6ff"/>
+      <polygon points="16,14 24,14 20,37" fill="#c6f4ff"/>
+      <polyline points="2,14 38,14" stroke="#e8fbff" stroke-width="1.5" fill="none"/>
+    </symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 0 7.7 10h-2.6A5.5 5.5 0 1 1 12 6.5c1.5 0 2.9.6 3.9 1.6L13 11h7V4l-2.3 2.3A8 8 0 0 0 12 4z" fill="currentColor"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M12 3 2 12h3v8h5v-5h4v5h5v-8h3z" fill="currentColor"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1.5" fill="currentColor"/><rect x="14" y="4" width="4" height="16" rx="1.5" fill="currentColor"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 4v11.3A3.5 3.5 0 1 0 11 18V8h7V4z" fill="currentColor"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><path d="M7 10V7a5 5 0 0 1 10 0v3h1v11H6V10zm2.5 0h5V7a2.5 2.5 0 0 0-5 0z" fill="currentColor"/></symbol>
+  </defs>
+</svg>
+
+<div id="hud">
+  <div class="pill" id="bearPill"><svg><use href="#i-bear"/></svg><span id="bearCount">0</span><span style="opacity:.55;font-size:.7em">/<span id="bearTotal">0</span></span></div>
+  <div class="pill" id="gemPill"></div>
+  <div id="topRight">
+    <button class="round" id="btnMusic" aria-label="Musik"><svg><use href="#i-music"/></svg></button>
+    <button class="round" id="btnPause" aria-label="Pause"><svg><use href="#i-pause"/></svg></button>
+  </div>
+  <div id="banner"></div>
+  <div id="excl">!</div>
+  <div class="bubble" id="bubbleW"></div>
+  <div class="bubble" id="bubbleH"></div>
+  <div id="vignette"></div>
+</div>
+
+<div id="controls">
+  <div class="ctl" id="cLeft" data-k="left">
+    <svg viewBox="0 0 24 24"><path d="M15.5 4 6 12l9.5 8z" fill="#fff"/></svg>
+  </div>
+  <div class="ctl" id="cRight" data-k="right">
+    <svg viewBox="0 0 24 24"><path d="M8.5 4 18 12l-9.5 8z" fill="#fff"/></svg>
+  </div>
+  <div class="ctl" id="cDuck" data-k="duck">
+    <svg viewBox="0 0 24 24"><path d="M12 3 7 14h10z" fill="#ff5a5f"/><ellipse cx="12" cy="15" rx="6" ry="2.2" fill="#fff"/><path d="M5 18.5h14l-7 4z" fill="#fff"/></svg>
+  </div>
+  <div class="ctl" id="cJump" data-k="jump">
+    <svg viewBox="0 0 24 24"><path d="M12 2 3 12h5.5v9h7v-9H21z" fill="#fff"/></svg>
+  </div>
+</div>
+
+<div class="screen" id="sTitle">
+  <h1 id="tTitle">Wichtel-Abenteuer</h1>
+  <div class="row" id="lvlRow"></div>
+  <button class="big-btn" id="btnPlay"><svg><use href="#i-play"/></svg><span id="tPlay">Los!</span></button>
+  <div class="hint" id="tKeys"></div>
+</div>
+
+<div class="screen" id="sDone">
+  <h2 id="doneTitle">Super!</h2>
+  <svg class="gem-big"><use href="#i-gem"/></svg>
+  <div class="result"><svg><use href="#i-bear"/></svg><span id="doneBears">0</span></div>
+  <div class="row">
+    <button class="big-btn blue" id="btnHome2" aria-label="Home"><svg><use href="#i-home"/></svg></button>
+    <button class="big-btn blue" id="btnRetry" aria-label="Nochmal"><svg><use href="#i-redo"/></svg></button>
+    <button class="big-btn green" id="btnNext" aria-label="Weiter"><svg><use href="#i-play"/></svg></button>
+  </div>
+</div>
+
+<div class="screen" id="sFinal">
+  <h2 id="finalTitle">Du bist ein Super-Wichtel!</h2>
+  <div class="row" id="finalGems"></div>
+  <div class="result"><svg><use href="#i-bear"/></svg><span id="finalBears">0</span></div>
+  <button class="big-btn green" id="btnHome3"><svg><use href="#i-home"/></svg></button>
+</div>
+
+<div class="screen" id="sPause">
+  <h2 id="pauseTitle">Pause</h2>
+  <div class="row">
+    <button class="big-btn blue" id="btnHome" aria-label="Home"><svg><use href="#i-home"/></svg></button>
+    <button class="big-btn blue" id="btnRestart" aria-label="Neustart"><svg><use href="#i-redo"/></svg></button>
+    <button class="big-btn green" id="btnResume" aria-label="Weiter"><svg><use href="#i-play"/></svg></button>
+  </div>
+</div>
+
+<div id="fade"></div>
+<div id="rotate">
+  <svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2" fill="none" stroke="#fff" stroke-width="1.6"/><circle cx="12" cy="19" r="1" fill="#fff"/></svg>
+  <div id="tRotate">Bitte dreh das Gerät</div>
+</div>
+<div id="nogl">WebGL wird leider nicht unterstützt. / WebGL is not supported.</div>
+
+<script src="lib/three.min.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
