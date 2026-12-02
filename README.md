@@ -12,7 +12,7 @@ hole, the room starts over.
 
 ## Play
 
-Open `index.html` in a browser. It also works offline by double-clicking it, because Three.js
+It is made for **mobile** (phone or tablet in landscape) but also runs on a computer. Open `index.html` in a browser. It also works offline by double-clicking it, because Three.js
 is in `lib/`. On tablets and phones, hold the device in **landscape**.
 
 | Action | Touch | Keyboard |
@@ -31,7 +31,7 @@ is in `lib/`. On tablets and phones, hold the device in **landscape**.
 5. The Christmas room: tree, fireplace, presents, and lots of light checks
 
 Your progress (unlocked rooms, diamonds, best gummy-bear count) is saved in the browser.
-The text is in German or English, depending on the browser language.
+The game is in German by default. The **EN/DE** button on the title screen switches to English and back.
 
 ## Files
 

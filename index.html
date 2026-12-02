@@ -52,7 +52,7 @@
   .round.off { opacity: .45; }
 
   #banner {
-    position: absolute; left: 50%; top: 26%; transform: translate(-50%,-50%); font-size: 46px; font-weight: 700;
+    position: absolute; left: 50%; top: 19%; transform: translate(-50%,-50%); font-size: 40px; font-weight: 700;
     text-shadow: 0 4px 0 rgba(0,0,0,.45); opacity: 0; transition: opacity .5s; white-space: nowrap; color: var(--gold);
   }
   #banner.show { opacity: 1; }
@@ -228,6 +228,7 @@
   <div class="row" id="lvlRow"></div>
   <button class="big-btn" id="btnPlay"><svg><use href="#i-play"/></svg><span id="tPlay">Los!</span></button>
   <div class="hint" id="tKeys"></div>
+  <button class="round" id="btnLang" aria-label="Sprache / Language" style="position:absolute;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));font-size:17px;font-weight:700">EN</button>
 </div>
 
 <div class="screen" id="sDone">

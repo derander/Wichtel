@@ -7,8 +7,8 @@
 // =====================================================================
 // Texts (German by default, English if the browser is not German)
 // =====================================================================
-const LANG = (navigator.language || 'de').toLowerCase().startsWith('de') ? 'de' : 'en';
-const T = {
+// German is the default; English can be chosen on the title screen (remembered).
+const TEXTS = {
   de: {
     title: 'Wichtel-Abenteuer', play: 'Los!',
     levels: ['Der Flur', 'Das Wohnzimmer', 'Die Küche', 'Das Kinderzimmer', 'Das Weihnachtszimmer'],
@@ -25,18 +25,20 @@ const T = {
     final: 'You are a Super Gnome!', rotate: 'Please turn your device', pause: 'Pause',
     keys: '← → walk · Space jump · ↓ hide', again: 'Again!', who: 'Who is there?',
   },
-}[LANG];
-document.documentElement.lang = LANG;
+};
+let T = TEXTS.de;
 
 // =====================================================================
 // Save game
 // =====================================================================
 const SAVE_KEY = 'wichtel-save-v1';
-let save = { unlocked: 1, best: [0, 0, 0, 0, 0], gems: [false, false, false, false, false], music: true };
+let save = { unlocked: 1, best: [0, 0, 0, 0, 0], gems: [false, false, false, false, false], music: true, lang: 'de' };
 try {
   const s = JSON.parse(localStorage.getItem(SAVE_KEY));
   if (s && Array.isArray(s.best)) save = Object.assign(save, s);
 } catch (e) { /* ignore */ }
+if (!TEXTS[save.lang]) save.lang = 'de';
+T = TEXTS[save.lang];
 function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* ignore */ } }
 
 // =====================================================================
@@ -1034,10 +1036,21 @@ const ui = {
   cDuck: $('cDuck'), cJump: $('cJump'),
 };
 const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
-$('tTitle').textContent = T.title; $('tPlay').textContent = T.play; $('tRotate').textContent = T.rotate;
-$('pauseTitle').textContent = T.pause; $('finalTitle').textContent = T.final;
-$('tKeys').textContent = isTouch ? '' : T.keys;
-document.title = T.title;
+function applyTexts() {
+  T = TEXTS[save.lang];
+  document.documentElement.lang = save.lang;
+  $('tTitle').textContent = T.title; $('tPlay').textContent = T.play; $('tRotate').textContent = T.rotate;
+  $('pauseTitle').textContent = T.pause; $('finalTitle').textContent = T.final;
+  $('tKeys').textContent = isTouch ? '' : T.keys;
+  $('btnLang').textContent = save.lang === 'de' ? 'EN' : 'DE';
+  document.title = T.title;
+}
+$('btnLang').addEventListener('click', () => {
+  initAudio(); SFX.tap();
+  save.lang = save.lang === 'de' ? 'en' : 'de'; persist();
+  applyTexts(); renderTitle();
+});
+applyTexts();
 
 function gemSVG(cls) { return `<svg class="${cls || ''}"><use href="#i-gem"/></svg>`; }
 function renderGemPill() {
