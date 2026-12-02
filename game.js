@@ -1699,6 +1699,7 @@ function finishTransform() {
   if (!cine) return;
   const kind = cine.kind; cine = null;
   showScreen(null);
+  ui.banner.classList.remove('show'); bannerTimer = 0;
   if (kind === 'super') { save.super = true; persist(); startGame(5); }
   else { save.king = true; persist(); state = 'done'; showFinal(); }
 }
