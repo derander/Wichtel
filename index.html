@@ -2,6 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -186,6 +187,7 @@
     .big-btn { font-size: 28px; padding: 8px 30px; }
     .screen { gap: 10px; }
   }
+  #ver { position: fixed; left: 10px; bottom: 6px; font-size: 12px; opacity: .45; }
 </style>
 </head>
 <body>
@@ -265,6 +267,7 @@
   <div class="row" id="lvlRow"></div>
   <button class="big-btn" id="btnPlay"><svg><use href="#i-play"/></svg><span id="tPlay">Los!</span></button>
   <div class="hint" id="tKeys"></div>
+  <div id="ver">v3.0 · 👑</div>
   <button class="round" id="btnLang" aria-label="Sprache / Language" style="position:absolute;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));font-size:17px;font-weight:700">EN</button>
 </div>
 
@@ -308,6 +311,6 @@
 <div id="nogl">WebGL wird leider nicht unterstützt. / WebGL is not supported.</div>
 
 <script src="lib/three.min.js"></script>
-<script src="game.js"></script>
+<script src="game.js?v=3.0"></script>
 </body>
 </html>
