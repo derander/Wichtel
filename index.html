@@ -2,6 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -52,7 +53,7 @@
   .round.off { opacity: .45; }
 
   #banner {
-    position: absolute; left: 50%; top: 26%; transform: translate(-50%,-50%); font-size: 46px; font-weight: 700;
+    position: fixed; left: 50%; top: 19%; transform: translate(-50%,-50%); font-size: 40px; pointer-events: none; z-index: 5; font-weight: 700;
     text-shadow: 0 4px 0 rgba(0,0,0,.45); opacity: 0; transition: opacity .5s; white-space: nowrap; color: var(--gold);
   }
   #banner.show { opacity: 1; }
@@ -98,6 +99,17 @@
   #cRight { left: calc(max(18px, env(safe-area-inset-left)) + 112px); bottom: 18px; }
   #cDuck  { right: calc(max(18px, env(safe-area-inset-right)) + 116px); bottom: 18px; }
   #cJump  { right: max(18px, env(safe-area-inset-right)); bottom: 64px; width: 110px; height: 110px; }
+  /* world 3: crown button (become a ball) + up/down while rolling */
+  #cBall, #cUp, #cDown { display: none; }
+  #controls.king #cBall { display: grid; }
+  #cBall  { right: calc(max(18px, env(safe-area-inset-right)) + 116px); bottom: 126px; background: rgba(255,209,102,.22); }
+  #controls.ball #cBall { background: rgba(255,209,102,.55); }
+  #controls.ball #cUp, #controls.ball #cDown { display: grid; }
+  #controls.ball #cLeft, #controls.ball #cRight, #controls.ball #cUp, #controls.ball #cDown { width: 76px; height: 76px; }
+  #controls.ball #cLeft  { left: max(18px, env(safe-area-inset-left)); bottom: 84px; }
+  #controls.ball #cRight { left: calc(max(18px, env(safe-area-inset-left)) + 156px); bottom: 84px; }
+  #cUp   { left: calc(max(18px, env(safe-area-inset-left)) + 78px); bottom: 162px; }
+  #cDown { left: calc(max(18px, env(safe-area-inset-left)) + 78px); bottom: 6px; }
 
   /* ---------- Screens ---------- */
   .screen {
@@ -119,7 +131,7 @@
   .big-btn svg { width: 34px; height: 34px; }
   .row { display: flex; gap: 14px; align-items: center; justify-content: center; flex-wrap: wrap; }
   .lvl {
-    width: 78px; height: 92px; border-radius: 18px; border: 3px solid rgba(255,255,255,.4); background: rgba(255,255,255,.12);
+    width: 70px; height: 78px; border-radius: 18px; border: 3px solid rgba(255,255,255,.4); background: rgba(255,255,255,.12);
     color: #fff; font: inherit; font-weight: 700; font-size: 18px; cursor: pointer; display: flex; flex-direction: column;
     align-items: center; justify-content: center; gap: 2px; padding: 4px;
   }
@@ -135,6 +147,10 @@
   .gem-big { width: 110px; height: 110px; animation: spin 2.4s ease-in-out infinite; filter: drop-shadow(0 0 18px #7fe7ff); }
   @keyframes spin { 50% { transform: translateY(-8px) scale(1.06); } }
 
+  #lvlRow { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+  .strip { flex-wrap: nowrap; gap: 10px; }
+  .stripLab { font-size: 30px; width: 40px; }
+  #flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity 1.4s ease-out; }
   #fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .35s; }
   #fade.on { opacity: 1; }
 
@@ -151,14 +167,27 @@
     #cRight { left: calc(max(14px, env(safe-area-inset-left)) + 96px); }
     #cDuck { right: calc(max(14px, env(safe-area-inset-right)) + 100px); }
     #cJump { width: 94px; height: 94px; bottom: 52px; }
+    #cBall { right: calc(max(14px, env(safe-area-inset-right)) + 100px); bottom: 106px; }
+    #controls.ball #cLeft, #controls.ball #cRight, #controls.ball #cUp, #controls.ball #cDown { width: 66px; height: 66px; }
+    #controls.ball #cLeft  { left: max(14px, env(safe-area-inset-left)); bottom: 72px; }
+    #controls.ball #cRight { left: calc(max(14px, env(safe-area-inset-left)) + 136px); bottom: 72px; }
+    #cUp   { left: calc(max(14px, env(safe-area-inset-left)) + 68px); bottom: 138px; }
+    #cDown { left: calc(max(14px, env(safe-area-inset-left)) + 68px); bottom: 6px; }
     .pill { font-size: 22px; }
     .round { width: 44px; height: 44px; }
     h1 { font-size: 44px; }
-    .lvl { width: 66px; height: 78px; }
-    .lvl svg { width: 32px; height: 32px; }
+    .lvl { width: 52px; height: 52px; border-radius: 13px; padding: 2px; }
+    .lvl svg { width: 22px; height: 22px; }
+    .lvl .num { font-size: 18px; }
+    .lvl .bb { font-size: 12px; }
+    .stripLab { font-size: 24px; width: 30px; }
+    #lvlRow { gap: 5px; }
+    .strip { gap: 8px; }
+    h1 { font-size: 32px; }
     .big-btn { font-size: 28px; padding: 8px 30px; }
     .screen { gap: 10px; }
   }
+  #ver { position: fixed; left: 10px; bottom: 6px; font-size: 12px; opacity: .45; }
 </style>
 </head>
 <body>
@@ -201,12 +230,13 @@
     <button class="round" id="btnMusic" aria-label="Musik"><svg><use href="#i-music"/></svg></button>
     <button class="round" id="btnPause" aria-label="Pause"><svg><use href="#i-pause"/></svg></button>
   </div>
-  <div id="banner"></div>
   <div id="excl">!</div>
   <div class="bubble" id="bubbleW"></div>
   <div class="bubble" id="bubbleH"></div>
   <div id="vignette"></div>
 </div>
+
+<div id="banner"></div>
 
 <div id="controls">
   <div class="ctl" id="cLeft" data-k="left">
@@ -221,6 +251,15 @@
   <div class="ctl" id="cJump" data-k="jump">
     <svg viewBox="0 0 24 24"><path d="M12 2 3 12h5.5v9h7v-9H21z" fill="#fff"/></svg>
   </div>
+  <div class="ctl" id="cBall" data-k="ball">
+    <svg viewBox="0 0 24 24"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" fill="#ffd166" stroke="#b5462e" stroke-width="1.2" stroke-linejoin="round"/><circle cx="12" cy="15.5" r="1.6" fill="#e63946"/></svg>
+  </div>
+  <div class="ctl" id="cUp" data-k="up">
+    <svg viewBox="0 0 24 24"><path d="M12 5 4 17h16z" fill="#fff"/></svg>
+  </div>
+  <div class="ctl" id="cDown" data-k="down">
+    <svg viewBox="0 0 24 24"><path d="M12 19 4 7h16z" fill="#fff"/></svg>
+  </div>
 </div>
 
 <div class="screen" id="sTitle">
@@ -228,6 +267,8 @@
   <div class="row" id="lvlRow"></div>
   <button class="big-btn" id="btnPlay"><svg><use href="#i-play"/></svg><span id="tPlay">Los!</span></button>
   <div class="hint" id="tKeys"></div>
+  <div id="ver">v3.1 · 👑</div>
+  <button class="round" id="btnLang" aria-label="Sprache / Language" style="position:absolute;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));font-size:17px;font-weight:700">EN</button>
 </div>
 
 <div class="screen" id="sDone">
@@ -257,6 +298,11 @@
   </div>
 </div>
 
+<div class="screen" id="sCine" style="background:none;justify-content:flex-end;padding-bottom:26px">
+  <button class="big-btn green" id="btnCine"><svg><use href="#i-play"/></svg><span id="tGo">Weiter</span></button>
+</div>
+
+<div id="flash"></div>
 <div id="fade"></div>
 <div id="rotate">
   <svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2" fill="none" stroke="#fff" stroke-width="1.6"/><circle cx="12" cy="19" r="1" fill="#fff"/></svg>
@@ -265,6 +311,6 @@
 <div id="nogl">WebGL wird leider nicht unterstützt. / WebGL is not supported.</div>
 
 <script src="lib/three.min.js"></script>
-<script src="game.js"></script>
+<script src="game.js?v=3.1"></script>
 </body>
 </html>
