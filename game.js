@@ -1626,7 +1626,8 @@ function supportY(x, y) {
     const i = Math.floor((x - G.x0) / CS);
     if (i >= 0 && i < G.nx) {
       for (let j = Math.min(G.ny - 1, Math.floor((y + 0.01) / CS) - 1); j >= 0; j--) {
-        if (G.c[j * G.nx + i]) { gy = Math.max(gy, (j + 1) * CS); break; }
+        const v = G.c[j * G.nx + i];
+        if (v && (v !== TUNNEL || P.ball)) { gy = Math.max(gy, (j + 1) * CS); break; }
       }
     }
   }
@@ -1682,7 +1683,8 @@ function updatePlayer(dt) {
   }
   if (L.grid && P.vx) {
     let lim = null;
-    forCells(P.x - PW / 2, P.x + PW / 2, P.y, P.y + h, i => {
+    forCells(P.x - PW / 2, P.x + PW / 2, P.y, P.y + h, (i, j, v) => {
+      if (v === TUNNEL) return;      // dug tunnels are empty space for the Wichtel
       const cx0 = L.grid.x0 + i * CS;
       lim = P.vx > 0 ? Math.min(lim == null ? 1e9 : lim, cx0) : Math.max(lim == null ? -1e9 : lim, cx0 + CS);
     });
@@ -1706,7 +1708,9 @@ function updatePlayer(dt) {
   }
   if (L.grid) {
     let top = null, bot = null;
-    forCells(P.x - PW / 2, P.x + PW / 2, P.y, P.y + h, (i, j) => {
+    // look a hair below the feet so standing exactly on a floor counts as standing (no flicker)
+    forCells(P.x - PW / 2, P.x + PW / 2, P.y - (P.vy <= 0 ? 0.015 : 0), P.y + h, (i, j, v) => {
+      if (v === TUNNEL) return;      // he falls into holes the ball has dug
       const y0 = j * CS, y1 = y0 + CS;
       if (P.vy <= 0 && prevY >= y1 - 0.05) top = Math.max(top == null ? -1e9 : top, y1);
       else if (P.vy > 0) bot = Math.min(bot == null ? 1e9 : bot, y0);
@@ -1739,8 +1743,8 @@ function toggleBall() {
     P.ball = true; P.duck = false; P.vx *= 0.5; P.inWall = false;
   } else {
     // only when there is room to stand up (not inside a wall)
-    let blocked = ballInWall();
-    forCells(P.x - PW / 2, P.x + PW / 2, P.y, P.y + PH, () => { blocked = true; return false; });
+    let blocked = false;
+    forCells(P.x - PW / 2, P.x + PW / 2, P.y, P.y + PH, (i, j, v) => { if (v !== TUNNEL) { blocked = true; return false; } });
     for (const s of L.solids) if (overlaps(P.x, P.y, PH, s)) blocked = true;
     if (blocked) { SFX.nope(); burst(P.x, P.y + 0.5, 0.5, 0xffffff, 3, 1, { life: 0.3, size: 0.2 }); return; }
     P.ball = false; P.vy = Math.max(P.vy, 0); P.grounded = false; P.wasGround = true;
