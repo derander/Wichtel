@@ -20,6 +20,8 @@ is in `lib/`. On tablets and phones, hold the device in **landscape**.
 | Walk | ◀ ▶ (bottom left) | ← → / A D |
 | Jump | ⬆ (bottom right) | Space / ↑ / W |
 | Duck / hide | hat button | ↓ / S |
+| Golden ball on/off (rooms 11–15) | 👑 crown button | C / E / Shift |
+| Dig up / down (as a ball) | ▲ ▼ (left) or ⬆ / hat | ↑ ↓ |
 | Pause | ⏸ | Esc / P |
 
 ## Levels
@@ -49,6 +51,26 @@ Big holes have ropes with golden rings. Jump to a ring to grab it, then hold the
 direction you want to swing. Press jump to let go. The bigger the swing, the further you fly.
 There is solid ground between the holes, so you can always duck and hide. After room 10, the
 diamonds crown him **Wichtel-König**.
+
+**Part 3: Wichtel-König 👑**
+
+11. The cellar
+12. The storeroom
+13. The staircase
+14. The garage
+15. The throne room
+
+The rooms are separated by thick walls and floors. Press the **crown** to roll up into a spiky
+golden ball (like a Christmas ornament). New ▲ ▼ buttons appear on the left. The ball digs
+through walls in every direction, and inside a wall there is no gravity. Some rooms are higher
+up, so dig upwards first. If you come out too low, you drop into the lower room and dig back.
+In a room, ▲ makes the ball hop, and holding it digs into the ceiling. Metal pipes can't be dug.
+When the light comes on, a ball that **holds still** looks like a decoration and is safe.
+A moving ball gets caught. Press the crown again to become the Wichtel (not inside a wall).
+After room 15 he gets a sledge and becomes the **Schlittenkönig**.
+
+Each world ends with a transformation scene. The background turns a plain colour, the Wichtel
+flies in from far away and grows big, and the diamonds make him change.
 
 Your progress (unlocked rooms, diamonds, best gummy-bear count) is saved in the browser.
 The game is in German by default. The **EN/DE** button on the title screen switches to English and back.

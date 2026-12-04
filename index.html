@@ -98,6 +98,17 @@
   #cRight { left: calc(max(18px, env(safe-area-inset-left)) + 112px); bottom: 18px; }
   #cDuck  { right: calc(max(18px, env(safe-area-inset-right)) + 116px); bottom: 18px; }
   #cJump  { right: max(18px, env(safe-area-inset-right)); bottom: 64px; width: 110px; height: 110px; }
+  /* world 3: crown button (become a ball) + up/down while rolling */
+  #cBall, #cUp, #cDown { display: none; }
+  #controls.king #cBall { display: grid; }
+  #cBall  { right: calc(max(18px, env(safe-area-inset-right)) + 116px); bottom: 126px; background: rgba(255,209,102,.22); }
+  #controls.ball #cBall { background: rgba(255,209,102,.55); }
+  #controls.ball #cUp, #controls.ball #cDown { display: grid; }
+  #controls.ball #cLeft, #controls.ball #cRight, #controls.ball #cUp, #controls.ball #cDown { width: 76px; height: 76px; }
+  #controls.ball #cLeft  { left: max(18px, env(safe-area-inset-left)); bottom: 84px; }
+  #controls.ball #cRight { left: calc(max(18px, env(safe-area-inset-left)) + 156px); bottom: 84px; }
+  #cUp   { left: calc(max(18px, env(safe-area-inset-left)) + 78px); bottom: 162px; }
+  #cDown { left: calc(max(18px, env(safe-area-inset-left)) + 78px); bottom: 6px; }
 
   /* ---------- Screens ---------- */
   .screen {
@@ -155,16 +166,23 @@
     #cRight { left: calc(max(14px, env(safe-area-inset-left)) + 96px); }
     #cDuck { right: calc(max(14px, env(safe-area-inset-right)) + 100px); }
     #cJump { width: 94px; height: 94px; bottom: 52px; }
+    #cBall { right: calc(max(14px, env(safe-area-inset-right)) + 100px); bottom: 106px; }
+    #controls.ball #cLeft, #controls.ball #cRight, #controls.ball #cUp, #controls.ball #cDown { width: 66px; height: 66px; }
+    #controls.ball #cLeft  { left: max(14px, env(safe-area-inset-left)); bottom: 72px; }
+    #controls.ball #cRight { left: calc(max(14px, env(safe-area-inset-left)) + 136px); bottom: 72px; }
+    #cUp   { left: calc(max(14px, env(safe-area-inset-left)) + 68px); bottom: 138px; }
+    #cDown { left: calc(max(14px, env(safe-area-inset-left)) + 68px); bottom: 6px; }
     .pill { font-size: 22px; }
     .round { width: 44px; height: 44px; }
     h1 { font-size: 44px; }
-    .lvl { width: 56px; height: 60px; border-radius: 14px; }
-    .lvl svg { width: 26px; height: 26px; }
-    .lvl .num { font-size: 20px; }
+    .lvl { width: 52px; height: 52px; border-radius: 13px; padding: 2px; }
+    .lvl svg { width: 22px; height: 22px; }
+    .lvl .num { font-size: 18px; }
+    .lvl .bb { font-size: 12px; }
     .stripLab { font-size: 24px; width: 30px; }
-    #lvlRow { gap: 6px; }
+    #lvlRow { gap: 5px; }
     .strip { gap: 8px; }
-    h1 { font-size: 38px; }
+    h1 { font-size: 32px; }
     .big-btn { font-size: 28px; padding: 8px 30px; }
     .screen { gap: 10px; }
   }
@@ -230,6 +248,15 @@
   </div>
   <div class="ctl" id="cJump" data-k="jump">
     <svg viewBox="0 0 24 24"><path d="M12 2 3 12h5.5v9h7v-9H21z" fill="#fff"/></svg>
+  </div>
+  <div class="ctl" id="cBall" data-k="ball">
+    <svg viewBox="0 0 24 24"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" fill="#ffd166" stroke="#b5462e" stroke-width="1.2" stroke-linejoin="round"/><circle cx="12" cy="15.5" r="1.6" fill="#e63946"/></svg>
+  </div>
+  <div class="ctl" id="cUp" data-k="up">
+    <svg viewBox="0 0 24 24"><path d="M12 5 4 17h16z" fill="#fff"/></svg>
+  </div>
+  <div class="ctl" id="cDown" data-k="down">
+    <svg viewBox="0 0 24 24"><path d="M12 19 4 7h16z" fill="#fff"/></svg>
   </div>
 </div>
 
