@@ -2087,7 +2087,7 @@ function updateTransform(dt) {
     flash(); SFX.boom(); shake = 0.3;
     scene.background.set(col.b); scene.fog.color.set(col.b);
     rays.visible = true;
-    burst(cx, cy, 0.8, [0xffffff, 0xffd166, 0xff4d6d, 0x7fe7ff], 60, 7, { life: 1.2, size: 0.55 });
+    burst(cx, cy, -1.6, [0xffffff, 0xffd166, 0xff4d6d, 0x7fe7ff], 50, 7, { life: 1.1, size: 0.5 });   // behind him, not on his face
     throwConfetti(cx, c.gy + 4.5);
     showBanner(c.kind === 'super' ? T.superName : c.kind === 'king' ? T.king : T.sledName, 6);
   }
@@ -2099,7 +2099,7 @@ function updateTransform(dt) {
     rays.position.set(cx, cy, -6);
     rays.rotation.z += dt * 0.3;
     rays.material.opacity = damp(rays.material.opacity, 0.5, 3, dt);
-    if (Math.random() < 0.25) burst(cx + (Math.random() - 0.5) * 3, cy + (Math.random() - 0.5) * 3, 1, [0xffffff, 0xffd166], 1, 0.8, { life: 0.7, size: 0.3 });
+    if (Math.random() < 0.25) { const a = Math.random() * 6.28, r = 1.6 * c.s; burst(cx + Math.cos(a) * r, cy + Math.sin(a) * r, -1.2, [0xffffff, 0xffd166], 1, 0.8, { life: 0.7, size: 0.3 }); }
     if (c.kind === 'sled' && Math.random() < 0.7) burst(cx + (Math.random() - 0.5) * 12, c.gy + 5.5, (Math.random() - 0.5) * 3, 0xffffff, 1, 0.15, { life: 3, size: 0.28, g: 0.6 });
   }
   if (c.boom && c.kind !== 'sled') showSkill(c, t, dt);
@@ -2135,17 +2135,17 @@ function showSkill(c, t, dt) {
       if (k > 0 && !c.hop) { c.hop = true; SFX.jump(); }
       return;
     }
-    if (!P.hang) { P.hang = { th: 0, w: 0 }; SFX.grab(); burst(c.cx, base + 1.5 * s, 1, 0xffe08a, 10, 2, { life: 0.4, size: 0.3 }); }
+    if (!P.hang) { P.hang = { th: 0, w: 0 }; SFX.grab(); burst(c.cx, base + 1.5 * s, -1, 0xffe08a, 10, 2, { life: 0.4, size: 0.3 }); }
     const u = t - 7.5, A = Math.min(0.7, 0.12 + 0.22 * u), om = 2.2;
     const th = A * Math.sin(om * u);
     if (Math.sign(th) !== Math.sign(P.hang.th) && Math.abs(A) > 0.3) SFX.whoosh(A);
     P.hang.th = th; P.hang.w = A * om * Math.cos(om * u);
     P.x = c.cx + R * Math.sin(th); P.y = py - R * Math.cos(th);
     rope.rotation.z = th;
-    if (Math.random() < 0.3) burst(P.x, P.y + 0.5 * s, 0.6, 0xffffff, 1, 0.4, { life: 0.5, size: 0.25 });
+    if (Math.random() < 0.3) burst(P.x, P.y + 0.5 * s, -1, 0xffffff, 1, 0.4, { life: 0.5, size: 0.25 });
   } else {
     // curls up into the golden Kronenball and rolls left and right with little hops
-    if (!P.ball) { P.ball = true; SFX.morph(true); burst(c.cx, base + 0.6 * s, 1, [0xffd166, 0xffffff, 0xff4d6d], 18, 3, { life: 0.5, size: 0.35 }); }
+    if (!P.ball) { P.ball = true; SFX.morph(true); burst(c.cx, base + 0.6 * s, -1.2, [0xffd166, 0xffffff, 0xff4d6d], 18, 3, { life: 0.5, size: 0.35 }); }
     const u = Math.max(0, t - 7.2);
     const ox = P.x;
     P.x = c.cx + 2.6 * Math.sin(1.4 * u);
@@ -2153,14 +2153,15 @@ function showSkill(c, t, dt) {
     P.roll += (P.x - ox) / (0.42 * s);
     if (u > 0 && Math.abs(Math.sin(2.8 * u)) < 0.08 && !c.thud) { c.thud = true; SFX.land(); }
     if (Math.abs(Math.sin(2.8 * u)) > 0.3) c.thud = false;
-    if (Math.random() < 0.4) burst(P.x, P.y + 0.3, 0.7, [0xffd166, 0xffffff], 1, 0.6, { life: 0.5, size: 0.28 });
+    if (Math.random() < 0.4) burst(P.x - Math.sign(Math.cos(1.4 * u)) * 0.9 * s, P.y + 0.3, -0.8, [0xffd166, 0xffffff], 1, 0.6, { life: 0.5, size: 0.28 });   // trail behind the ball
   }
 }
 function cineLighting() {
-  amb.color.set(0xffffff); amb.intensity = 0.5;
-  hemi.intensity = 0.35; moon.intensity = 0.3; sun.intensity = 0.75;
+  const k = 0.8;
+  amb.color.set(0xffffff); amb.intensity = 0.5 * k;
+  hemi.intensity = 0.35 * k; moon.intensity = 0.3 * k; sun.intensity = 0.75 * k;
   accent1.intensity = 0; accent2.intensity = 0;
-  lantern.intensity = 0.15;
+  lantern.intensity = 0;
 }
 function endCine() {
   if (cine) { for (const g of cine.gems) scene.remove(g.g); if (cine.rope) scene.remove(cine.rope); }
@@ -2467,7 +2468,7 @@ function update(dt) {
       if (Math.random() < dt * 4) burst(L.gemPos.x + (Math.random() - 0.5) * 0.8, L.gemPos.y + Math.random() - 0.2, 0.3, 0xbff4ff, 1, 0.4, { life: 0.8, size: 0.3 });
     } else L.gem.gem.rotation.y += dt * 8;
     gemLight.intensity = 1.6 + Math.sin(clock * 3) * 0.4;
-    if (cine) { gemLight.position.set(P.x, P.y + 3.2, 2.5); gemLight.intensity = 0.7; }
+    if (cine) { gemLight.position.set(P.x, P.y + 3.2, 2.5); gemLight.intensity = 0; }
     else gemLight.position.copy(L.gem.g.position).add(tmpV.set(0, 0.6, 1.2));
     updateHints();
   }
