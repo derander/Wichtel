@@ -17,7 +17,7 @@ const TEXTS = {
     hide: 'Schnell! Ducken!', jump: 'Hüpf!', psst: 'Psst…', caught: 'Huch?! Ein Wichtel!',
     fell: 'Plumps!', hmm: 'Hmm…?', super: ['Super!', 'Toll!', 'Klasse!', 'Spitze!', 'Juhu!'],
     final: 'Du bist der Schlittenkönig!', superName: 'SUPER-WICHTEL!', king: 'WICHTEL-KÖNIG!', sledName: 'SCHLITTENKÖNIG!',
-    crown: 'Krone!', up: 'Nach oben!', still: 'Stillhalten!', skillSwing: 'Jetzt kann er schwingen!', skillBall: 'Kronenball!',
+    crown: 'Krone!', up: 'Nach oben!', still: 'Stillhalten!', newSkill: 'Neue Fähigkeit', skillSwing: 'Schwingen!', skillBall: 'Kronenball!',
     swing: 'Schwing!', climb: 'Klettern!', down: 'Runter! Ducken!', go: 'Weiter', rotate: 'Bitte dreh das Gerät', pause: 'Pause',
     keys: '← → laufen · Leertaste hüpfen · ↓ verstecken · C Kugel', again: 'Nochmal!', who: 'Wer ist da?',
   },
@@ -29,7 +29,7 @@ const TEXTS = {
     hide: 'Quick! Duck!', jump: 'Jump!', psst: 'Shhh…', caught: 'Huh?! A gnome!',
     fell: 'Oops!', hmm: 'Hmm…?', super: ['Super!', 'Great!', 'Awesome!', 'Wow!', 'Yay!'],
     final: 'You are the Sled King!', superName: 'SUPER GNOME!', king: 'GNOME KING!', sledName: 'SLED KING!',
-    crown: 'Crown!', up: 'Go up!', still: 'Hold still!', skillSwing: 'Now he can swing!', skillBall: 'Crown ball!',
+    crown: 'Crown!', up: 'Go up!', still: 'Hold still!', newSkill: 'New skill', skillSwing: 'Swinging!', skillBall: 'Crown ball!',
     swing: 'Swing!', climb: 'Climb!', down: 'Down! Duck!', go: 'Go on', rotate: 'Please turn your device', pause: 'Pause',
     keys: '← → walk · Space jump · ↓ hide · C ball', again: 'Again!', who: 'Who is there?',
   },
@@ -188,6 +188,7 @@ function pick(a) { return a[Math.floor(rnd() * a.length)]; }
 const lerp = THREE.MathUtils.lerp;
 const clamp = THREE.MathUtils.clamp;
 function damp(a, b, k, dt) { return lerp(a, b, 1 - Math.exp(-k * dt)); }
+function sstep(a, b, x) { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
 
 const matCache = new Map();
 function M(color, opts) {
@@ -555,6 +556,7 @@ scene.add(W.root, W.shadow);
 // The Wichtel-König can roll up into a spiky golden ball – like a Christmas ornament
 const BALL = new THREE.Group(); BALL.visible = false; scene.add(BALL);
 const ballSpin = new THREE.Group(); BALL.add(ballSpin);
+const ballSpikes = new THREE.Group(); ballSpin.add(ballSpikes);
 (function buildBall() {
   const gold = new THREE.MeshStandardMaterial({ color: 0xffc83d, metalness: 0.55, roughness: 0.22, emissive: 0x7a4a00, emissiveIntensity: 0.55 });
   ball(ballSpin, 0.36, 0.36, 0.36, 0, 0, 0, gold);
@@ -566,7 +568,7 @@ const ballSpin = new THREE.Group(); BALL.add(ballSpin);
   for (let i = 0; i < 16; i++) {
     const yy = 1 - (i + 0.5) / 16 * 2, r = Math.sqrt(1 - yy * yy), a = i * 2.39996;
     const dir = new THREE.Vector3(Math.cos(a) * r, yy, Math.sin(a) * r);
-    const sp = add(ballSpin, spikeGeo, gold, dir.x * 0.4, dir.y * 0.4, dir.z * 0.4);
+    const sp = add(ballSpikes, spikeGeo, gold, dir.x * 0.4, dir.y * 0.4, dir.z * 0.4);
     sp.quaternion.setFromUnitVectors(up, dir);
   }
   cyl(ballSpin, 0.09, 0.09, 0.1, 0, 0.4, 0, M(0xd9d9d9, { metalness: 0.8, roughness: 0.3 }), 12);
@@ -1484,7 +1486,12 @@ function placeAt(el, x, y, z) {
   el.style.top = ((-tmpV.y * 0.5 + 0.5) * window.innerHeight) + 'px';
 }
 let bannerTimer = 0;
-function showBanner(text, dur) { ui.banner.textContent = text; ui.banner.classList.add('show'); bannerTimer = dur || 2.2; }
+function showBanner(text, dur, small) {
+  ui.banner.textContent = '';
+  if (small) { const s = document.createElement('small'); s.textContent = small; ui.banner.appendChild(s); }
+  ui.banner.appendChild(document.createTextNode(text));
+  ui.banner.classList.add('show'); bannerTimer = dur || 2.2;
+}
 function showScreen(name) {
   for (const s of [ui.sTitle, ui.sDone, ui.sPause, ui.sFinal, ui.sCine]) s.classList.remove('on');
   if (name) ui[name].classList.add('on');
@@ -2103,7 +2110,7 @@ function updateTransform(dt) {
     if (c.kind === 'sled' && Math.random() < 0.7) burst(cx + (Math.random() - 0.5) * 12, c.gy + 5.5, (Math.random() - 0.5) * 3, 0xffffff, 1, 0.15, { life: 3, size: 0.28, g: 0.6 });
   }
   if (c.boom && c.kind !== 'sled') showSkill(c, t, dt);
-  if (t > (c.kind === 'sled' ? 6.3 : 9.0) && !c.shown && state === 'transform') { c.shown = true; showScreen('sCine'); }
+  if (t > (c.kind === 'sled' ? 6.3 : c.kind === 'king' ? 10.0 : 9.0) && !c.shown && state === 'transform') { c.shown = true; showScreen('sCine'); }
 }
 // after the change, he shows off his new power: swinging on a rope, or rolling up into the Kronenball
 const CINE_R = 2.25;   // rope length (before scaling)
@@ -2121,7 +2128,7 @@ function buildCineRope() {
 function showSkill(c, t, dt) {
   const T0 = 6.6, base = c.gy - 0.45, s = c.s;
   if (t < T0) return;
-  if (!c.skill) { c.skill = true; showBanner(c.kind === 'super' ? T.skillSwing : T.skillBall, 5); }
+  if (!c.skill) { c.skill = true; showBanner(c.kind === 'super' ? T.skillSwing : T.skillBall, 30, T.newSkill); }
   if (c.kind === 'super') {
     // a candy rope comes down, he hops up, grabs the ring and swings
     if (!c.rope) c.rope = buildCineRope();
@@ -2145,8 +2152,8 @@ function showSkill(c, t, dt) {
     if (Math.random() < 0.3) burst(P.x, P.y + 0.5 * s, -1, 0xffffff, 1, 0.4, { life: 0.5, size: 0.25 });
   } else {
     // curls up into the golden Kronenball and rolls left and right with little hops
-    if (!P.ball) { P.ball = true; SFX.morph(true); burst(c.cx, base + 0.6 * s, -1.2, [0xffd166, 0xffffff, 0xff4d6d], 18, 3, { life: 0.5, size: 0.35 }); }
-    const u = Math.max(0, t - 7.2);
+    if (!P.ball) { P.ball = true; SFX.morph(true); }   // he curls up and becomes the ball: see animateWichtel
+    const u = Math.max(0, t - 8.2);   // first the curl-up transformation, then he rolls
     const ox = P.x;
     P.x = c.cx + 2.6 * Math.sin(1.4 * u);
     P.y = base + Math.abs(Math.sin(2.8 * u)) * 0.6 * Math.min(1, u);
@@ -2188,20 +2195,36 @@ function finishTransform() {
 function animateWichtel(dt) {
   const w = W;
   w.root.position.set(P.x, P.y, cine ? cine.z : 0);
-  // ball morph: the Wichtel shrinks away, the golden ball pops up
-  P.ballK = damp(P.ballK, P.ball ? 1 : 0, 14, dt);
-  const cs = cine ? cine.s : 1;
-  w.root.scale.setScalar(cs * Math.max(0.001, 1 - P.ballK));
+  // ball morph: he ducks and curls up, his crown grows, he spins faster and faster –
+  // and in the spin he becomes the golden ball, the crown points turning into its spikes
+  const rate = cine ? 0.75 : 3.2;
+  P.ballK = P.ball ? Math.min(1, P.ballK + rate * dt) : Math.max(0, P.ballK - rate * dt);
+  const k = P.ballK, cs = cine ? cine.s : 1;
+  const round = sstep(0.15, 0.7, k);            // smaller and rounder
+  const gone = sstep(0.6, 0.8, k);              // the spinning Wichtel turns into the ball
+  const ballIn = sstep(0.55, 0.8, k);
+  P.crownGrow = 1 + 1.3 * sstep(0.15, 0.6, k);  // the crown grows around him
+  const keep = Math.max(0.001, 1 - gone);
+  w.root.scale.set(cs * (1 - 0.35 * round) * keep, cs * (1 - 0.5 * round) * keep, cs * (1 - 0.35 * round) * keep);
   w.root.rotation.y = cine ? cine.spin : 0;
-  BALL.visible = P.ballK > 0.02;
+  // three turns: speeding up while he curls, fastest when he becomes the ball, then slowing down
+  const rollDir = P.face >= 0 ? -1 : 1, ang = rollDir * Math.PI * 2 * 3 * sstep(0.08, 1, k);
+  if (P.hang) w.root.rotation.z = P.hang.th;
+  else if (k > 0.001) {
+    const hc = BS / 2 * cs;                     // spin around his middle (where the ball will be)
+    w.root.rotation.z = ang;
+    w.root.position.x += hc * Math.sin(ang); w.root.position.y += hc * (1 - Math.cos(ang));
+  } else w.root.rotation.z = damp(w.root.rotation.z, 0, 12, dt);
+  BALL.visible = ballIn > 0.01;
   if (BALL.visible) {
     BALL.position.set(P.x, P.y + BS / 2 * cs, cine ? cine.z : 0);
-    BALL.scale.setScalar(cs * P.ballK * (1 + Math.sin(clock * 3) * 0.02));
-    ballSpin.rotation.z = -P.roll;
-    ballSpin.rotation.y = Math.sin(clock * 1.3) * 0.3;
+    BALL.scale.setScalar(cs * (0.55 + 0.45 * ballIn) * (1 + Math.sin(clock * 3) * 0.02 * ballIn));
+    ballSpikes.scale.setScalar(Math.max(0.001, ballIn));    // the crown points become the spikes
+    ballSpin.rotation.z = -P.roll + ang;                    // keeps the spin going, then slows down
+    ballSpin.rotation.y = Math.sin(clock * 1.3) * 0.3 * ballIn;
   }
-  w.root.rotation.z = P.hang ? P.hang.th : damp(w.root.rotation.z, 0, 12, dt);
   P.duckT = damp(P.duckT, P.duck ? 1 : 0, 16, dt);
+  P.duckT = Math.max(P.duckT, sstep(0, 0.3, k));   // first he ducks down
   P.squash = damp(P.squash, 0, 10, dt);
   const d = P.duckT;
   const front = state === 'gem' || state === 'done' || state === 'transform' || !!cine;
@@ -2225,6 +2248,7 @@ function animateWichtel(dt) {
   w.arms[1].rotation.x = damp(w.arms[1].rotation.x, armA * 0.6, 20, dt);
   let waveZ = 0;
   if (state === 'title' || state === 'gem' || state === 'done') waveZ = 2.4 + Math.sin(clock * 9) * 0.4;
+  if (P.ballK > 0) { const tuck = 1 - sstep(0, 0.3, P.ballK); armZ *= tuck; waveZ *= tuck; }   // arms in when curling up
   w.arms[0].rotation.z = damp(w.arms[0].rotation.z, -(armZ + waveZ), 14, dt);
   w.arms[1].rotation.z = damp(w.arms[1].rotation.z, armZ + (state === 'gem' || state === 'done' ? waveZ : 0), 14, dt);
   w.body.position.y = bob + (P.grounded && !moving ? Math.sin(clock * 2.5) * 0.008 : 0);
@@ -2255,7 +2279,7 @@ function animateWichtel(dt) {
   w.cape.scale.setScalar(st); w.cape.visible = W.superT > 0.01;
   w.cape.rotation.x = 0.15 + Math.min(0.9, Math.abs(P.vx) * 0.12 + Math.max(0, -P.vy) * 0.04 + (P.hang ? Math.abs(P.hang.w) * 0.3 : 0)) + Math.sin(clock * 8) * 0.05;
   w.emblem.scale.set(st, st, st * 0.35);
-  w.crown.visible = W.crownT > 0.01; w.crown.scale.setScalar(Math.max(0.001, W.crownT));
+  w.crown.visible = W.crownT > 0.01; w.crown.scale.setScalar(Math.max(0.001, W.crownT) * (P.crownGrow || 1));
 
   // lantern flicker, dims while hiding or when the room light is on
   const lf = (1 - d * 0.85) * (1 - lightLvl);
