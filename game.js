@@ -93,6 +93,10 @@ function noise(dur, o = {}) {
   src.connect(f); f.connect(g); g.connect(sfxGain);
   src.start(t); src.stop(t + dur + 0.05);
 }
+// Phone vibration (Android browsers; iPhones don't allow websites to vibrate)
+function buzz(pattern) {
+  try { if (navigator.vibrate && (navigator.maxTouchPoints > 0 || 'ontouchstart' in window)) navigator.vibrate(pattern); } catch (e) { /* ignore */ }
+}
 const SFX = {
   jump() { tone(330, 0.2, { type: 'square', vol: 0.06, slide: 760 }); tone(660, 0.12, { type: 'sine', vol: 0.08, slide: 1100 }); },
   land() { noise(0.07, { vol: 0.12, freq: 400 }); },
@@ -101,9 +105,9 @@ const SFX = {
     tone(f, 0.1, { type: 'triangle', vol: 0.18 }); tone(f * 1.5, 0.18, { type: 'triangle', vol: 0.16, delay: 0.06 });
   },
   gem() { [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, 0.4, { type: 'triangle', vol: 0.16, delay: i * 0.08 })); },
-  step(v) { tone(75, 0.22, { vol: v, slide: 40 }); noise(0.12, { vol: v * 0.6, freq: 220 }); },
+  step(v) { tone(75, 0.22, { vol: v, slide: 40 }); noise(0.12, { vol: v * 0.6, freq: 220 }); buzz(Math.round(25 + v * 110)); },   // stomp: the phone shakes too
   click() { noise(0.05, { vol: 0.5, freq: 2500, type: 'highpass' }); tone(2200, 0.03, { type: 'square', vol: 0.06 }); },
-  caught() { tone(700, 0.25, { type: 'sawtooth', vol: 0.1, slide: 350 }); tone(520, 0.45, { type: 'sawtooth', vol: 0.1, slide: 180, delay: 0.25 }); },
+  caught() { buzz([120, 60, 220]); tone(700, 0.25, { type: 'sawtooth', vol: 0.1, slide: 350 }); tone(520, 0.45, { type: 'sawtooth', vol: 0.1, slide: 180, delay: 0.25 }); },
   fall() { tone(900, 1.0, { type: 'sine', vol: 0.2, slide: 110 }); },
   hide() { noise(0.22, { vol: 0.12, freq: 1400, type: 'bandpass', q: 2 }); },
   tap() { tone(660, 0.07, { type: 'triangle', vol: 0.15 }); },
