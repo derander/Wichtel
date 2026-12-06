@@ -57,6 +57,7 @@
     text-shadow: 0 4px 0 rgba(0,0,0,.45); opacity: 0; transition: opacity .5s; white-space: nowrap; color: var(--gold);
   }
   #banner.show { opacity: 1; }
+  #banner.onStage { color: #fff; text-shadow: 0 0 3px #5a2a00, 0 0 8px #5a2a00, 0 4px 0 #b5462e, 0 8px 14px rgba(0,0,0,.35); }
 
   .bubble {
     position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); pointer-events: none;
@@ -267,7 +268,7 @@
   <div class="row" id="lvlRow"></div>
   <button class="big-btn" id="btnPlay"><svg><use href="#i-play"/></svg><span id="tPlay">Los!</span></button>
   <div class="hint" id="tKeys"></div>
-  <div id="ver">v3.1 · 👑</div>
+  <div id="ver">v3.4 · 👑</div>
   <button class="round" id="btnLang" aria-label="Sprache / Language" style="position:absolute;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));font-size:17px;font-weight:700">EN</button>
 </div>
 
@@ -311,6 +312,6 @@
 <div id="nogl">WebGL wird leider nicht unterstützt. / WebGL is not supported.</div>
 
 <script src="lib/three.min.js"></script>
-<script src="game.js?v=3.1"></script>
+<script src="game.js?v=3.4"></script>
 </body>
 </html>

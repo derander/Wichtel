@@ -17,7 +17,7 @@ const TEXTS = {
     hide: 'Schnell! Ducken!', jump: 'Hüpf!', psst: 'Psst…', caught: 'Huch?! Ein Wichtel!',
     fell: 'Plumps!', hmm: 'Hmm…?', super: ['Super!', 'Toll!', 'Klasse!', 'Spitze!', 'Juhu!'],
     final: 'Du bist der Schlittenkönig!', superName: 'SUPER-WICHTEL!', king: 'WICHTEL-KÖNIG!', sledName: 'SCHLITTENKÖNIG!',
-    crown: 'Krone!', up: 'Nach oben!', still: 'Stillhalten!',
+    crown: 'Krone!', up: 'Nach oben!', still: 'Stillhalten!', skillSwing: 'Jetzt kann er schwingen!', skillBall: 'Kronenball!',
     swing: 'Schwing!', climb: 'Klettern!', down: 'Runter! Ducken!', go: 'Weiter', rotate: 'Bitte dreh das Gerät', pause: 'Pause',
     keys: '← → laufen · Leertaste hüpfen · ↓ verstecken · C Kugel', again: 'Nochmal!', who: 'Wer ist da?',
   },
@@ -29,7 +29,7 @@ const TEXTS = {
     hide: 'Quick! Duck!', jump: 'Jump!', psst: 'Shhh…', caught: 'Huh?! A gnome!',
     fell: 'Oops!', hmm: 'Hmm…?', super: ['Super!', 'Great!', 'Awesome!', 'Wow!', 'Yay!'],
     final: 'You are the Sled King!', superName: 'SUPER GNOME!', king: 'GNOME KING!', sledName: 'SLED KING!',
-    crown: 'Crown!', up: 'Go up!', still: 'Hold still!',
+    crown: 'Crown!', up: 'Go up!', still: 'Hold still!', skillSwing: 'Now he can swing!', skillBall: 'Crown ball!',
     swing: 'Swing!', climb: 'Climb!', down: 'Down! Duck!', go: 'Go on', rotate: 'Please turn your device', pause: 'Pause',
     keys: '← → walk · Space jump · ↓ hide · C ball', again: 'Again!', who: 'Who is there?',
   },
@@ -2051,6 +2051,7 @@ function startTransform(kind) {
   setBubble(ui.bubbleW, null); setBubble(ui.bubbleH, null);
   ui.hud.classList.remove('on'); ui.controls.classList.remove('on');
   levelGroup.visible = false; W.shadow.visible = false;
+  ui.banner.classList.add('onStage');
   for (const c of confetti) c.m.visible = false;
   scene.background.set(CINE[kind].a); scene.fog.color.set(CINE[kind].a); scene.fog.near = 12; scene.fog.far = 70;
   flash();
@@ -2064,7 +2065,7 @@ function updateTransform(dt) {
   const pulse = c.boom ? 1 + 0.18 * (1 - elastic(clamp((t - 4.6) / 0.9, 0, 1))) : 1;
   c.z = lerp(-70, 0, e); c.s = lerp(0.25, 1.6, e) * pulse; c.spin = (1 - e) * Math.PI * 4;
   if (k > 0 && k < 1 && Math.random() < 0.5) burst(cx + (Math.random() - 0.5) * c.s, c.gy + Math.random() * c.s * 1.5, c.z, 0xffffff, 1, 0.6, { life: 0.5, size: 0.3 });
-  P.x = cx; P.y = c.gy - 0.45 + Math.sin(t * 2.2) * 0.08 * e;
+  if (!c.skill) { P.x = cx; P.y = c.gy - 0.45 + Math.sin(t * 2.2) * 0.08 * e; }
   // 2) the five diamonds of this world circle him and fly into him
   const cy = P.y + 0.8 * c.s;
   const appear = clamp((t - 2.0) / 0.5, 0, 1), conv = clamp((t - 4.0) / 0.6, 0, 1);
@@ -2086,7 +2087,7 @@ function updateTransform(dt) {
     flash(); SFX.boom(); shake = 0.3;
     scene.background.set(col.b); scene.fog.color.set(col.b);
     rays.visible = true;
-    burst(cx, cy, 0.8, [0xffffff, 0xffd166, 0xff4d6d, 0x7fe7ff], 60, 7, { life: 1.2, size: 0.55 });
+    burst(cx, cy, -1.6, [0xffffff, 0xffd166, 0xff4d6d, 0x7fe7ff], 50, 7, { life: 1.1, size: 0.5 });   // behind him, not on his face
     throwConfetti(cx, c.gy + 4.5);
     showBanner(c.kind === 'super' ? T.superName : c.kind === 'king' ? T.king : T.sledName, 6);
   }
@@ -2098,21 +2099,75 @@ function updateTransform(dt) {
     rays.position.set(cx, cy, -6);
     rays.rotation.z += dt * 0.3;
     rays.material.opacity = damp(rays.material.opacity, 0.5, 3, dt);
-    if (Math.random() < 0.25) burst(cx + (Math.random() - 0.5) * 3, cy + (Math.random() - 0.5) * 3, 1, [0xffffff, 0xffd166], 1, 0.8, { life: 0.7, size: 0.3 });
+    if (Math.random() < 0.25) { const a = Math.random() * 6.28, r = 1.6 * c.s; burst(cx + Math.cos(a) * r, cy + Math.sin(a) * r, -1.2, [0xffffff, 0xffd166], 1, 0.8, { life: 0.7, size: 0.3 }); }
     if (c.kind === 'sled' && Math.random() < 0.7) burst(cx + (Math.random() - 0.5) * 12, c.gy + 5.5, (Math.random() - 0.5) * 3, 0xffffff, 1, 0.15, { life: 3, size: 0.28, g: 0.6 });
   }
-  if (t > 6.3 && !c.shown && state === 'transform') { c.shown = true; showScreen('sCine'); }
+  if (c.boom && c.kind !== 'sled') showSkill(c, t, dt);
+  if (t > (c.kind === 'sled' ? 6.3 : 9.0) && !c.shown && state === 'transform') { c.shown = true; showScreen('sCine'); }
+}
+// after the change, he shows off his new power: swinging on a rope, or rolling up into the Kronenball
+const CINE_R = 2.25;   // rope length (before scaling)
+function buildCineRope() {
+  const g = new THREE.Group();
+  const tex = TEX.candy().clone(); tex.needsUpdate = true; tex.repeat.set(1, CINE_R * 2);
+  cyl(g, 0.045, 0.045, CINE_R + 6, 0, -CINE_R / 2 + 3, 0, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 }), 8);
+  const gold = M(0xffd166, { metalness: 0.6, roughness: 0.3, emissive: 0x553300 });
+  add(g, new THREE.TorusGeometry(0.2, 0.05, 10, 24), gold, 0, -CINE_R - 0.17, 0);
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.glow(), color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending }));
+  glow.position.set(0, -CINE_R - 0.17, 0); glow.scale.set(1.1, 1.1, 1); g.add(glow);
+  g.visible = false; scene.add(g);
+  return g;
+}
+function showSkill(c, t, dt) {
+  const T0 = 6.6, base = c.gy - 0.45, s = c.s;
+  if (t < T0) return;
+  if (!c.skill) { c.skill = true; showBanner(c.kind === 'super' ? T.skillSwing : T.skillBall, 5); }
+  if (c.kind === 'super') {
+    // a candy rope comes down, he hops up, grabs the ring and swings
+    if (!c.rope) c.rope = buildCineRope();
+    const R = (CINE_R + HANG) * s, py = base + R, rope = c.rope;
+    rope.visible = true; rope.scale.setScalar(s);
+    const down = clamp((t - T0) / 0.6, 0, 1);
+    rope.position.set(c.cx, py + 7 * (1 - down * (2 - down)), 0);
+    if (t < 7.5) {
+      const k = clamp((t - 7.2) / 0.3, 0, 1);
+      P.y = base + Math.sin(Math.PI * k) * 0.45; P.x = c.cx; rope.rotation.z = 0;
+      if (k > 0 && !c.hop) { c.hop = true; SFX.jump(); }
+      return;
+    }
+    if (!P.hang) { P.hang = { th: 0, w: 0 }; SFX.grab(); burst(c.cx, base + 1.5 * s, -1, 0xffe08a, 10, 2, { life: 0.4, size: 0.3 }); }
+    const u = t - 7.5, A = Math.min(0.7, 0.12 + 0.22 * u), om = 2.2;
+    const th = A * Math.sin(om * u);
+    if (Math.sign(th) !== Math.sign(P.hang.th) && Math.abs(A) > 0.3) SFX.whoosh(A);
+    P.hang.th = th; P.hang.w = A * om * Math.cos(om * u);
+    P.x = c.cx + R * Math.sin(th); P.y = py - R * Math.cos(th);
+    rope.rotation.z = th;
+    if (Math.random() < 0.3) burst(P.x, P.y + 0.5 * s, -1, 0xffffff, 1, 0.4, { life: 0.5, size: 0.25 });
+  } else {
+    // curls up into the golden Kronenball and rolls left and right with little hops
+    if (!P.ball) { P.ball = true; SFX.morph(true); burst(c.cx, base + 0.6 * s, -1.2, [0xffd166, 0xffffff, 0xff4d6d], 18, 3, { life: 0.5, size: 0.35 }); }
+    const u = Math.max(0, t - 7.2);
+    const ox = P.x;
+    P.x = c.cx + 2.6 * Math.sin(1.4 * u);
+    P.y = base + Math.abs(Math.sin(2.8 * u)) * 0.6 * Math.min(1, u);
+    P.roll += (P.x - ox) / (0.42 * s);
+    if (u > 0 && Math.abs(Math.sin(2.8 * u)) < 0.08 && !c.thud) { c.thud = true; SFX.land(); }
+    if (Math.abs(Math.sin(2.8 * u)) > 0.3) c.thud = false;
+    if (Math.random() < 0.4) burst(P.x - Math.sign(Math.cos(1.4 * u)) * 0.9 * s, P.y + 0.3, -0.8, [0xffd166, 0xffffff], 1, 0.6, { life: 0.5, size: 0.28 });   // trail behind the ball
+  }
 }
 function cineLighting() {
-  amb.color.set(0xffffff); amb.intensity = 0.75;
-  hemi.intensity = 0.45; moon.intensity = 0.3; sun.intensity = 0.9;
+  const k = 0.8;
+  amb.color.set(0xffffff); amb.intensity = 0.5 * k;
+  hemi.intensity = 0.35 * k; moon.intensity = 0.3 * k; sun.intensity = 0.75 * k;
   accent1.intensity = 0; accent2.intensity = 0;
-  lantern.intensity = 0.6;
+  lantern.intensity = 0;
 }
 function endCine() {
-  if (cine) for (const g of cine.gems) scene.remove(g.g);
+  if (cine) { for (const g of cine.gems) scene.remove(g.g); if (cine.rope) scene.remove(cine.rope); }
   cine = null;
   levelGroup.visible = true; rays.visible = false; rays.material.opacity = 0;
+  ui.banner.classList.remove('onStage');
   scene.background.copy(DARK_BG); scene.fog.color.copy(DARK_BG); scene.fog.near = 16; scene.fog.far = 48;
   W.root.scale.setScalar(1); W.root.rotation.y = 0;
 }
@@ -2135,12 +2190,13 @@ function animateWichtel(dt) {
   w.root.position.set(P.x, P.y, cine ? cine.z : 0);
   // ball morph: the Wichtel shrinks away, the golden ball pops up
   P.ballK = damp(P.ballK, P.ball ? 1 : 0, 14, dt);
-  w.root.scale.setScalar(cine ? cine.s : Math.max(0.001, 1 - P.ballK));
+  const cs = cine ? cine.s : 1;
+  w.root.scale.setScalar(cs * Math.max(0.001, 1 - P.ballK));
   w.root.rotation.y = cine ? cine.spin : 0;
-  BALL.visible = P.ballK > 0.02 && !cine;
+  BALL.visible = P.ballK > 0.02;
   if (BALL.visible) {
-    BALL.position.set(P.x, P.y + BS / 2, 0);
-    BALL.scale.setScalar(P.ballK * (1 + Math.sin(clock * 3) * 0.02));
+    BALL.position.set(P.x, P.y + BS / 2 * cs, cine ? cine.z : 0);
+    BALL.scale.setScalar(cs * P.ballK * (1 + Math.sin(clock * 3) * 0.02));
     ballSpin.rotation.z = -P.roll;
     ballSpin.rotation.y = Math.sin(clock * 1.3) * 0.3;
   }
@@ -2412,7 +2468,7 @@ function update(dt) {
       if (Math.random() < dt * 4) burst(L.gemPos.x + (Math.random() - 0.5) * 0.8, L.gemPos.y + Math.random() - 0.2, 0.3, 0xbff4ff, 1, 0.4, { life: 0.8, size: 0.3 });
     } else L.gem.gem.rotation.y += dt * 8;
     gemLight.intensity = 1.6 + Math.sin(clock * 3) * 0.4;
-    if (cine) { gemLight.position.set(P.x, P.y + 1.6, 1.6); gemLight.intensity = 2.6; }
+    if (cine) { gemLight.position.set(P.x, P.y + 3.2, 2.5); gemLight.intensity = 0; }
     else gemLight.position.copy(L.gem.g.position).add(tmpV.set(0, 0.6, 1.2));
     updateHints();
   }
