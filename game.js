@@ -2157,10 +2157,10 @@ function showSkill(c, t, dt) {
   }
 }
 function cineLighting() {
-  amb.color.set(0xffffff); amb.intensity = 0.75;
-  hemi.intensity = 0.45; moon.intensity = 0.3; sun.intensity = 0.9;
+  amb.color.set(0xffffff); amb.intensity = 0.5;
+  hemi.intensity = 0.35; moon.intensity = 0.3; sun.intensity = 0.75;
   accent1.intensity = 0; accent2.intensity = 0;
-  lantern.intensity = 0.6;
+  lantern.intensity = 0.15;
 }
 function endCine() {
   if (cine) { for (const g of cine.gems) scene.remove(g.g); if (cine.rope) scene.remove(cine.rope); }
@@ -2467,7 +2467,7 @@ function update(dt) {
       if (Math.random() < dt * 4) burst(L.gemPos.x + (Math.random() - 0.5) * 0.8, L.gemPos.y + Math.random() - 0.2, 0.3, 0xbff4ff, 1, 0.4, { life: 0.8, size: 0.3 });
     } else L.gem.gem.rotation.y += dt * 8;
     gemLight.intensity = 1.6 + Math.sin(clock * 3) * 0.4;
-    if (cine) { gemLight.position.set(P.x, P.y + 1.6, 1.6); gemLight.intensity = 2.6; }
+    if (cine) { gemLight.position.set(P.x, P.y + 3.2, 2.5); gemLight.intensity = 0.7; }
     else gemLight.position.copy(L.gem.g.position).add(tmpV.set(0, 0.6, 1.2));
     updateHints();
   }
