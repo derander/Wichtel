@@ -13,10 +13,11 @@ const TEXTS = {
     title: 'Wichtel-Abenteuer', play: 'Los!',
     levels: ['Der Flur', 'Das Wohnzimmer', 'Die Küche', 'Das Kinderzimmer', 'Das Weihnachtszimmer',
       'Das Badezimmer', 'Das Arbeitszimmer', 'Der Dachboden', 'Das Spielzimmer', 'Die Weihnachtsnacht',
-      'Der Keller', 'Die Abstellkammer', 'Das Treppenhaus', 'Die Garage', 'Der Thronsaal'],
+      'Der Keller', 'Die Abstellkammer', 'Das Treppenhaus', 'Die Garage', 'Der Thronsaal',
+      'Der Garten', 'Der Wäscheleinen-Hof', 'Der Rodelhügel', 'Der Tannenwald', 'Die große Abfahrt'],
     hide: 'Schnell! Ducken!', jump: 'Hüpf!', psst: 'Psst…', caught: 'Huch?! Ein Wichtel!',
     fell: 'Plumps!', hmm: 'Hmm…?', super: ['Super!', 'Toll!', 'Klasse!', 'Spitze!', 'Juhu!'],
-    final: 'Du bist der Schlittenkönig!', superName: 'SUPER-WICHTEL!', king: 'WICHTEL-KÖNIG!', sledName: 'SCHLITTENKÖNIG!',
+    final: 'Frohe Weihnachten!', merry: 'Frohe Weihnachten!', brake: 'Bremsen! Ducken!', faster: 'Schneller!', duckNow: 'Ducken!', superName: 'SUPER-WICHTEL!', king: 'WICHTEL-KÖNIG!', sledName: 'SCHLITTENKÖNIG!',
     crown: 'Krone!', up: 'Nach oben!', still: 'Stillhalten!', newSkill: 'Neue Fähigkeit', skillSwing: 'Schwingen!', skillBall: 'Kronenball!',
     swing: 'Schwing!', climb: 'Klettern!', down: 'Runter! Ducken!', go: 'Weiter', rotate: 'Bitte dreh das Gerät', pause: 'Pause',
     keys: '← → laufen · Leertaste hüpfen · ↓ verstecken · C Kugel', again: 'Nochmal!', who: 'Wer ist da?',
@@ -25,10 +26,11 @@ const TEXTS = {
     title: 'Gnome Adventure', play: 'Go!',
     levels: ['The Hallway', 'The Living Room', 'The Kitchen', 'The Kids Room', 'The Christmas Room',
       'The Bathroom', 'The Study', 'The Attic', 'The Playroom', 'Christmas Night',
-      'The Cellar', 'The Storeroom', 'The Staircase', 'The Garage', 'The Throne Room'],
+      'The Cellar', 'The Storeroom', 'The Staircase', 'The Garage', 'The Throne Room',
+      'The Garden', 'The Washing-Line Yard', 'The Sledding Hill', 'The Pine Forest', 'The Big Ride'],
     hide: 'Quick! Duck!', jump: 'Jump!', psst: 'Shhh…', caught: 'Huh?! A gnome!',
     fell: 'Oops!', hmm: 'Hmm…?', super: ['Super!', 'Great!', 'Awesome!', 'Wow!', 'Yay!'],
-    final: 'You are the Sled King!', superName: 'SUPER GNOME!', king: 'GNOME KING!', sledName: 'SLED KING!',
+    final: 'Merry Christmas!', merry: 'Merry Christmas!', brake: 'Brake! Duck!', faster: 'Faster!', duckNow: 'Duck!', superName: 'SUPER GNOME!', king: 'GNOME KING!', sledName: 'SLED KING!',
     crown: 'Crown!', up: 'Go up!', still: 'Hold still!', newSkill: 'New skill', skillSwing: 'Swinging!', skillBall: 'Crown ball!',
     swing: 'Swing!', climb: 'Climb!', down: 'Down! Duck!', go: 'Go on', rotate: 'Please turn your device', pause: 'Pause',
     keys: '← → walk · Space jump · ↓ hide · C ball', again: 'Again!', who: 'Who is there?',
@@ -46,9 +48,10 @@ try {
   if (s && Array.isArray(s.best)) save = Object.assign(save, s);
 } catch (e) { /* ignore */ }
 if (!TEXTS[save.lang]) save.lang = 'de';
-while (save.best.length < 15) save.best.push(0);
-while (save.gems.length < 15) save.gems.push(false);
+while (save.best.length < 20) save.best.push(0);
+while (save.gems.length < 20) save.gems.push(false);
 if (save.king && save.unlocked < 11) save.unlocked = 11;   // world 3 opens for kings from older versions
+if (save.sled && save.unlocked < 16) save.unlocked = 16;   // world 4 opens for the Schlittenkönig
 T = TEXTS[save.lang];
 function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* ignore */ } }
 
@@ -90,7 +93,7 @@ function noise(dur, o = {}) {
   const f = actx.createBiquadFilter(); f.type = o.type || 'lowpass'; f.frequency.value = o.freq || 800; f.Q.value = o.q || 1;
   const g = actx.createGain();
   g.gain.setValueAtTime(o.vol || 0.2, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  src.connect(f); f.connect(g); g.connect(sfxGain);
+  src.connect(f); f.connect(g); g.connect(o.dest || sfxGain);
   src.start(t); src.stop(t + dur + 0.05);
 }
 // Phone vibration (Android browsers; iPhones don't allow websites to vibrate)
@@ -123,6 +126,9 @@ const SFX = {
   morph(on) { tone(on ? 400 : 900, 0.25, { type: 'triangle', vol: 0.14, slide: on ? 1200 : 300 }); tone(on ? 1600 : 600, 0.2, { vol: 0.07, delay: 0.08 }); },
   nope() { tone(180, 0.18, { type: 'square', vol: 0.06, slide: 120 }); },
   power(d) { const o = d || 0; tone(140, 3.4, { type: 'sawtooth', vol: 0.04, slide: 1300, attack: 0.6, delay: o }); tone(280, 3.4, { type: 'sine', vol: 0.09, slide: 2100, attack: 0.6, delay: o }); },
+  crash() { noise(0.35, { vol: 0.4, freq: 500 }); tone(300, 0.4, { type: 'triangle', vol: 0.12, slide: 90 }); },
+  splash() { noise(0.7, { vol: 0.3, freq: 1200, type: 'bandpass', q: 0.7 }); tone(500, 0.5, { vol: 0.1, slide: 120 }); },
+  engine(v) { tone(55 + v * 30, 0.16, { type: 'sawtooth', vol: 0.03 + v * 0.06, slide: 50 + v * 25 }); noise(0.14, { vol: 0.04 + v * 0.1, freq: 300 }); },
   win() { [523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, i === 5 ? 0.8 : 0.22, { type: 'square', vol: 0.06, delay: i * 0.14 })); },
 };
 
@@ -131,11 +137,35 @@ const MEL = [0, 4, 7, 12, 11, 7, 4, 7, 9, 5, 9, 12, 11, 7, 2, null,
              0, 4, 7, 12, 14, 12, 11, 9, 7, 5, 4, 2, 0, null, 7, null];
 const BASS = [0, 0, 5, 7, 0, 5, 7, 0];
 let musicStep = 0, nextNoteT = 0, musicWanted = 0;
+// "Jingle Bells" (James Lord Pierpont, 1857 – public domain) for the Christmas finale: [note, eighths]
+const CAROL = [[4, 2], [4, 2], [4, 4], [4, 2], [4, 2], [4, 4], [4, 2], [7, 2], [0, 3], [2, 1], [4, 8],
+  [5, 2], [5, 2], [5, 3], [5, 1], [5, 2], [4, 2], [4, 2], [4, 1], [4, 1], [4, 2], [2, 2], [2, 2], [4, 2], [2, 4], [7, 4],
+  [4, 2], [4, 2], [4, 4], [4, 2], [4, 2], [4, 4], [4, 2], [7, 2], [0, 3], [2, 1], [4, 8],
+  [5, 2], [5, 2], [5, 3], [5, 1], [5, 2], [4, 2], [4, 2], [4, 1], [4, 1], [7, 2], [7, 2], [5, 2], [2, 2], [0, 8]];
+const CAROL_BASS = [0, 0, 0, 0, 5, 0, 2, -5, 0, 0, 0, 0, 5, 0, -5, 0], CE = 0.15;
+let musicMode = 'box', carolIdx = 0, carolPos = 0;
+function startCarol() { musicMode = 'carol'; carolIdx = 0; carolPos = 0; if (actx) nextNoteT = actx.currentTime + 0.15; }
+function stopCarol() { musicMode = 'box'; }
+function carolNote() {
+  const [n, d] = CAROL[carolIdx], dl = nextNoteT - actx.currentTime, f = 523.25 * Math.pow(2, n / 12);
+  tone(f, 0.15 * d + 0.25, { type: 'triangle', vol: 0.13, delay: dl, dest: musicGain });
+  tone(f * 2, 0.22, { type: 'sine', vol: 0.035, delay: dl, dest: musicGain });
+  for (let e = 0; e < d; e++) {
+    const pos = carolPos + e, t0 = dl + e * CE;
+    if (pos % 8 === 0) { const b = CAROL_BASS[(pos / 8) % 16]; tone(130.8 * Math.pow(2, b / 12), 1.0, { type: 'triangle', vol: 0.1, delay: t0, dest: musicGain }); }
+    if (pos % 4 === 2) { const b = CAROL_BASS[Math.floor(pos / 8) % 16]; [4, 7].forEach(iv => tone(261.6 * Math.pow(2, (b + iv) / 12), 0.25, { type: 'sine', vol: 0.03, delay: t0, dest: musicGain })); }
+    noise(pos % 2 ? 0.06 : 0.12, { vol: pos % 2 ? 0.025 : 0.06, freq: 6500, type: 'highpass', delay: t0, dest: musicGain });   // sleigh bells
+  }
+  carolPos += d; nextNoteT += d * CE;
+  carolIdx = (carolIdx + 1) % CAROL.length;
+  if (carolIdx === 0) { carolPos = 0; nextNoteT += 8 * CE; }
+}
 function musicTick() {
   if (!actx) return;
   musicGain.gain.setTargetAtTime(save.music ? musicWanted : 0, actx.currentTime, 0.25);
   if (nextNoteT < actx.currentTime - 0.3) nextNoteT = actx.currentTime + 0.05;
   while (nextNoteT < actx.currentTime + 0.3) {
+    if (musicMode === 'carol') { carolNote(); continue; }
     const n = MEL[musicStep % MEL.length];
     if (n != null) {
       const f = 523.25 * Math.pow(2, n / 12);
@@ -168,7 +198,7 @@ const DARK_BG = new THREE.Color(0x0b1030), LIGHT_BG = new THREE.Color(0xf4e4c4);
 scene.background = DARK_BG.clone();
 scene.fog = new THREE.Fog(scene.background.clone(), 16, 48);
 
-const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 200);
+const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 200);   // far plane grows outdoors (world 4)
 const TANH = Math.tan(THREE.MathUtils.degToRad(19));
 let camDist = 9.5;
 
@@ -1026,6 +1056,38 @@ const LEVELS = [
       ['p', 35, 7], ['p', 35, 8.5], ['r', 28, 8, 11.5], ['p', 41.5, 11.5], ['r', 44.5, 3, 8.5]],
     props: [['door', 4]], upZones: [[12, 22, 0, 2.1], [22, 24.5, 2, 5.1], [33.5, 36, 5, 11.1]],
     lights: [[12, 22, 2, 6.5], [24, 34, 5, 9.5], [26, 40, 11, 15.5], [43, 55, 8, 13]], gem: [50, 9.2], throne: true },
+  // ---------- Schlittenkönig: down the snowy garden on the sledge! ----------
+  // see "World 4" below for the track pieces and items
+  { theme: 'snow', len: 136, warn: 2.4,
+    track: [['f', 8], ['s', 20, 3], ['f', 10], ['s', 24, 4], ['f', 12], ['s', 22, 4], ['f', 14], ['s', 20, 3], ['f', 16]],
+    items: [['ball', 14], ['fence', 25], ['ball', 42], ['flag', 50], ['stump', 58], ['fence', 78], ['flag', 88], ['ball', 95], ['fence', 112]],
+    bears: [['r', 2, 3], ['a', 14, 3], ['a', 25, 3], ['r', 31, 4], ['a', 42, 3], ['a', 58, 3], ['r', 67, 4], ['a', 78, 3], ['a', 95, 3], ['r', 103, 3], ['a', 112, 3], ['r', 123, 4]],
+    snowmen: [[36, -8, 0.9], [106, -10, 1.0]], lights: [] },
+  { theme: 'snow', len: 164, warn: 2.4,
+    track: [['f', 8], ['s', 20, 3], ['f', 12], ['s', 22, 4], ['f', 14], ['i', 16, 3], ['f', 10], ['s', 22, 4], ['f', 16], ['s', 20, 3], ['f', 14]],
+    items: [['sock', 12], ['ball', 26], ['sock', 42], ['flag', 50], ['stump', 60], ['fence', 90], ['sock', 104], ['flag', 110], ['ball', 140], ['sock', 148], ['stump', 158]],
+    bears: [['r', 2, 3], ['r', 11, 2], ['a', 26, 3], ['r', 41, 2], ['a', 60, 3], ['r', 70, 10], ['a', 90, 3], ['r', 103, 2], ['r', 114, 3], ['a', 140, 3], ['r', 147, 2], ['a', 158, 3]],
+    snowmen: [[64, -9, 1.0]], lights: [120] },
+  { theme: 'snow', len: 175, warn: 2.4,
+    track: [['f', 8], ['s', 22, 4], ['f', 10], ['s', 18, 4], ['r', 2.4, 1.1], ['g', 4, 2.2], ['f', 12], ['s', 20, 4], ['f', 12], ['s', 20, 4], ['r', 2.4, 1.1], ['g', 4.5, 2.2], ['f', 14], ['s', 22, 4], ['f', 14]],
+    items: [['ball', 14], ['fence', 28], ['stump', 40], ['flag', 62], ['ball', 76], ['branch', 84], ['flag', 104], ['stump', 110], ['flag', 132], ['ball', 150], ['fence', 168]],
+    bears: [['r', 2, 3], ['a', 14, 3], ['a', 28, 3], ['a', 40, 3], ['a', 54.4, 4], ['r', 60, 2], ['a', 76, 3], ['r', 83, 2], ['r', 90, 3], ['a', 110, 3], ['a', 125, 4], ['r', 134, 3], ['a', 150, 3], ['r', 156, 3], ['a', 168, 3]],
+    snowmen: [[20, -9, 1.0], [98, -8, 0.8]], lights: [92, 137] },
+  { theme: 'snow', len: 192, warn: 2.3, forest: true, road: 152,
+    track: [['f', 8], ['s', 20, 3], ['f', 10], ['s', 22, 4], ['f', 12], ['i', 14, 3], ['f', 12], ['s', 20, 4], ['f', 14], ['s', 22, 4], ['f', 16], ['s', 18, 3], ['f', 14]],
+    items: [['stump', 12], ['branch', 25], ['ball', 40], ['branch', 47], ['flag', 56], ['stump', 84], ['branch', 96], ['flag', 104], ['ball', 130], ['branch', 138], ['flag', 144],
+      ['stump', 168], ['branch', 176], ['ball', 186]],
+    bears: [['r', 2, 3], ['a', 12, 3], ['r', 24, 2], ['a', 40, 3], ['r', 46, 2], ['r', 66, 9], ['a', 84, 3], ['r', 95, 2], ['r', 112, 3], ['a', 130, 3], ['r', 137, 2], ['r', 156, 3], ['a', 168, 3], ['r', 175, 2], ['a', 186, 3]],
+    lights: [116, { x: 152, car: true }] },
+  // the big ride home: the diamond lies under the Christmas tree in front of the house
+  { theme: 'snow', len: 300, warn: 2.2, finale: true,
+    track: [['f', 8], ['s', 22, 4], ['f', 10], ['s', 20, 4], ['f', 12], ['i', 16, 3], ['f', 10], ['s', 18, 4], ['r', 2.4, 1.1], ['g', 4, 2.2], ['f', 14], ['s', 22, 4], ['f', 12], ['s', 20, 4],
+      ['f', 16], ['s', 22, 4], ['f', 12], ['s', 20, 3], ['f', 16], ['s', 18, 3], ['f', 22]],
+    items: [['ball', 12], ['sock', 24], ['fence', 38], ['branch', 46], ['flag', 58], ['stump', 96], ['flag', 118], ['sock', 124], ['ball', 136], ['fence', 144], ['flag', 160],
+      ['branch', 170], ['stump', 178], ['flag', 188], ['ball', 192], ['sock', 204], ['fence', 212], ['flag', 236], ['stump', 244], ['branch', 256], ['ball', 262], ['fence', 276]],
+    bears: [['r', 2, 3], ['a', 12, 3], ['r', 23, 2], ['a', 38, 3], ['r', 45, 2], ['r', 66, 10], ['a', 96, 3], ['a', 112.4, 4], ['r', 123, 2], ['a', 136, 3], ['a', 144, 3], ['r', 156, 3],
+      ['r', 169, 2], ['a', 178, 3], ['a', 192, 3], ['r', 203, 2], ['a', 212, 3], ['r', 228, 3], ['a', 244, 3], ['r', 255, 2], ['a', 262, 3], ['a', 276, 3], ['r', 288, 6]],
+    snowmen: [[30, -9, 1.0], [140, -10, 1.1], [250, -8, 0.9]], lights: [83, 153, 224] },
 ];
 const SWING_Y = 7.0, SWING_R = 4.2;
 
@@ -1180,6 +1242,18 @@ function buildLevel(i) {
     solid(x, w, h, y0) { y0 = y0 || 0; this.solids.push({ x0: x - w / 2, x1: x + w / 2, y0, y1: y0 + h }); },
   };
   const g = levelGroup;
+  sky.visible = snowfall.visible = !!lv.track;
+  car.visible = false;
+  camera.far = lv.track ? 700 : 200; camera.updateProjectionMatrix();
+  if (lv.track) {   // world 4: outdoors on the sledge
+    scene.fog.near = 35; scene.fog.far = 230;
+    buildSledLevel(g, lv);
+    L.bearTotal = L.bears.length;
+    L.gem = makeGem(); L.gem.g.position.set(L.gemPos.x, L.gemPos.y, 0); g.add(L.gem.g);
+    gemLight.position.set(L.gemPos.x, L.gemPos.y + 0.6, 1.2);
+    accent1.intensity = 0; accent2.intensity = 0;
+    return;
+  }
   const x0 = -10, x1 = lv.len + 14, width = x1 - x0;
 
   // ---- floor (with holes in the front part; the strip by the wall stays) ----
@@ -1281,6 +1355,472 @@ function buildLevel(i) {
   L.gem = gem;
   gemLight.position.set(L.gemPos.x, L.gemPos.y + 0.6, 1.2);
   accent1.intensity = 0; accent2.intensity = 0;
+}
+
+// =====================================================================
+// World 4: Schlittenkönig – sledging down the snowy garden at night
+// =====================================================================
+// track pieces: ['f', len] flat | ['s', len, drop] slope | ['i', len, drop] icy slope (no braking)
+//               ['r', len, rise] ramp | ['g', len, drop] frozen stream (gap), far side lower by drop
+// items: jump over: 'ball' (snowballs), 'fence', 'stump' | duck under: 'sock' (frozen laundry), 'branch'
+//        'flag' = checkpoint
+// bears: ['r', x, n] row on the snow | ['a', x, n] arc (jump) | ['h', x, n] high row (jump)
+const SLED_GRAV = 18, SLED_JUMP = 8;
+const SLED_DARK = new THREE.Color(0x111c44), SLED_LIGHT = new THREE.Color(0x8fa6d8);
+const SLED_W = 0.42, SLED_H = 1.25, SLED_H_DUCK = 0.72;   // forgiving hit box
+function sledTrack(pieces) {
+  let drop = 0;
+  for (const p of pieces) { if (p[0] === 's' || p[0] === 'i' || p[0] === 'g') drop += p[2]; if (p[0] === 'r') drop -= p[2]; }
+  let x = -8, y = drop;
+  const segs = [[[x, y]]], gaps = [], ice = [];
+  for (const p of pieces) {
+    const seg = segs[segs.length - 1];
+    if (p[0] === 'f') { x += p[1]; seg.push([x, y]); }
+    else if (p[0] === 's' || p[0] === 'i') { if (p[0] === 'i') ice.push([x, x + p[1]]); x += p[1]; y -= p[2]; seg.push([x, y]); }
+    else if (p[0] === 'r') { x += p[1]; y += p[2]; seg.push([x, y]); }
+    else if (p[0] === 'g') { gaps.push({ x0: x, x1: x + p[1], top: y, bottom: y - p[2] - 2.6 }); x += p[1]; y -= p[2]; segs.push([[x, y]]); }
+  }
+  return { segs, gaps, ice, end: x };
+}
+function groundY(x) {
+  const S = L.sled;
+  for (const seg of S.segs) {
+    if (x < seg[0][0] - 1e-6 || x > seg[seg.length - 1][0] + 1e-6) continue;
+    for (let k = 1; k < seg.length; k++) {
+      const a = seg[k - 1], b = seg[k];
+      if (x <= b[0] + 1e-6) return a[1] + (b[1] - a[1]) * clamp((x - a[0]) / Math.max(1e-6, b[0] - a[0]), 0, 1);
+    }
+    return seg[seg.length - 1][1];
+  }
+  if (x < S.segs[0][0][0]) return S.segs[0][0][1];
+  const ls = S.segs[S.segs.length - 1];
+  if (x > ls[ls.length - 1][0]) return ls[ls.length - 1][1];
+  return -50;   // over a frozen stream
+}
+function slopeAt(x) {
+  const a = groundY(x - 0.05), b = groundY(x + 0.05), c = groundY(x);
+  if (c < -40) return 0;
+  if (b < -40) return (c - a) / 0.05;      // right at the edge of a stream: keep the ramp's slope
+  if (a < -40) return (b - c) / 0.05;
+  return (b - a) / 0.1;
+}
+function onIce(x) { return L.sled.ice.some(([a, b]) => x > a && x < b); }
+function sledGap(x) { return L.sled.gaps.find(g => x > g.x0 && x < g.x1); }
+function lightX(l) { return typeof l === 'number' ? l : Array.isArray(l) ? l[0] : l.x; }
+
+// ---------- scenery ----------
+const firGeo = { trunk: new THREE.CylinderGeometry(0.35, 0.5, 4, 8), cone: new THREE.ConeGeometry(1, 1, 9) };
+function fir(g, x, y, z, s) {
+  const t = new THREE.Group(); t.position.set(x, y, z); t.scale.setScalar(s); g.add(t);
+  add(t, firGeo.trunk, M(0x4a2e1a), 0, 2, 0);
+  const green = M(0x1b5a36, { roughness: 0.9 }), snow = M(0xeef4ff, { roughness: 0.7 });
+  [[3.6, 4.2, 4.5], [2.9, 3.8, 7.2], [2.1, 3.4, 9.7], [1.3, 2.8, 12]].forEach(([r, h, yy]) => {
+    const c = add(t, firGeo.cone, green, 0, yy, 0); c.scale.set(r, h, r);
+    const sc = add(t, firGeo.cone, snow, 0, yy + h * 0.28, 0); sc.scale.set(r * 0.72, h * 0.45, r * 0.72);
+  });
+  return t;
+}
+function snowman(g, x, y, z, s) {
+  const m = new THREE.Group(); m.position.set(x, y, z); m.scale.setScalar(s); g.add(m);
+  const snow = M(0xf4f8ff, { roughness: 0.8 }), coal = M(0x111111);
+  ball(m, 3, 2.7, 3, 0, 2.6, 0, snow); ball(m, 2.2, 2, 2.2, 0, 6.6, 0, snow); ball(m, 1.5, 1.45, 1.5, 0, 9.6, 0, snow);
+  const nose = add(m, new THREE.ConeGeometry(0.28, 1.6, 10), M(0xff7f2a), 0, 9.6, 1.9); nose.rotation.x = Math.PI / 2;
+  ball(m, 0.18, 0.18, 0.12, -0.5, 10.1, 1.35, coal); ball(m, 0.18, 0.18, 0.12, 0.5, 10.1, 1.35, coal);
+  for (let i = 0; i < 3; i++) ball(m, 0.2, 0.2, 0.15, 0, 7.4 - i * 0.7, 2.1, coal);
+  cyl(m, 1.1, 1.1, 1.6, 0, 11.6, 0, M(0x222233), 16); cyl(m, 1.6, 1.6, 0.15, 0, 10.85, 0, M(0x222233), 16);
+  cyl(m, 1.75, 1.85, 0.6, 0, 8.2, 0, M(0xd62839), 16);
+}
+function house(g, x, y, z, w, h, allLit) {
+  const hg = new THREE.Group(); hg.position.set(x, y, z); g.add(hg);
+  box(hg, w, h, 20, 0, h / 2, -10, M(0xd9c7a8, { roughness: 0.95 }));
+  const roof = new THREE.Shape(); roof.moveTo(-w / 2 - 4, 0); roof.lineTo(0, h * 0.55); roof.lineTo(w / 2 + 4, 0); roof.lineTo(-w / 2 - 4, 0);
+  const r = new THREE.Mesh(new THREE.ExtrudeGeometry(roof, { depth: 24, bevelEnabled: false }), M(0x8a3324)); r.position.set(0, h, -22); hg.add(r);
+  const cap = new THREE.Mesh(new THREE.ExtrudeGeometry(roof, { depth: 24.6, bevelEnabled: false }), M(0xf4f8ff, { roughness: 0.8 }));
+  cap.scale.set(0.52, 0.5, 1); cap.position.set(0, h + h * 0.55 * 0.5 + 0.5, -22.3); hg.add(cap);
+  box(hg, 5, 14, 5, w * 0.25, h + h * 0.3, -12, M(0x7a3b2a));
+  const cols = Math.max(2, Math.round(w / 22)), rows = Math.max(1, Math.round(h / 26));
+  for (let rr = 0; rr < rows; rr++) for (let c = 0; c < cols; c++) {
+    const wx = -w / 2 + (c + 0.5) * w / cols, wy = h * (rr + 0.55) / rows;
+    const on = allLit || rnd() < 0.55;
+    add(hg, new THREE.PlaneGeometry(10, 12), new THREE.MeshBasicMaterial({ color: on ? 0xffc870 : 0x2a3050, fog: !on }), wx, wy, 0.06);
+    box(hg, 11, 0.8, 0.8, wx, wy - 6.2, 0.4, M(0xf4f8ff));
+    box(hg, 0.6, 12, 0.3, wx, wy, 0.15, M(0xf2efe6)); box(hg, 10, 0.6, 0.3, wx, wy, 0.15, M(0xf2efe6));
+  }
+  return hg;
+}
+function lampPost(g, x, y) {
+  const lp = new THREE.Group(); lp.position.set(x, y, -4); g.add(lp);
+  cyl(lp, 0.35, 0.45, 18, 0, 9, 0, M(0x2b2b33, { metalness: 0.5, roughness: 0.4 }), 10);
+  const head = new THREE.MeshStandardMaterial({ color: 0x555566, emissive: 0xffd27a, emissiveIntensity: 0 });
+  cyl(lp, 1.2, 1.6, 1.8, 0, 18.6, 0, head, 12);
+  cyl(lp, 0.2, 1.6, 0.6, 0, 19.8, 0, M(0x2b2b33), 12);
+  box(lp, 2.2, 0.4, 2.2, 0, 20.2, 0, M(0xf4f8ff));
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.glow(), color: 0xffd27a, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+  glow.position.set(0, 18.2, 0.8); glow.scale.set(14, 14, 1); lp.add(glow);
+  return { x, head, glow };
+}
+function present(g, x, y, z, w, h, col) {
+  box(g, w, h, w, x, y + h / 2, z, M(col, { roughness: 0.6 }));
+  box(g, w + 0.04, h + 0.02, w * 0.18, x, y + h / 2, z, M(0xffd166));
+  box(g, w * 0.18, h + 0.02, w + 0.04, x, y + h / 2, z, M(0xffd166));
+  ball(g, w * 0.22, w * 0.15, w * 0.22, x, y + h + 0.05, z, M(0xffd166));
+}
+// the obstacles (all small – he is tiny!)
+const SOB = {
+  ball(g, x, y) {
+    const snow = M(0xf4f8ff, { roughness: 0.8 });
+    ball(g, 0.42, 0.36, 0.5, x - 0.18, y + 0.3, 0, snow); ball(g, 0.36, 0.3, 0.45, x + 0.3, y + 0.25, 0.15, snow); ball(g, 0.3, 0.28, 0.35, x + 0.05, y + 0.55, -0.1, snow);
+    return { x0: x - 0.5, x1: x + 0.5, y0: y, y1: y + 0.7 };
+  },
+  fence(g, x, y) {
+    const wood = M(0x8a5a35), snow = M(0xf4f8ff);
+    for (const z of [-1.6, -0.55, 0.55, 1.6]) { box(g, 0.16, 0.85, 0.16, x, y + 0.42, z, wood); box(g, 0.24, 0.1, 0.24, x, y + 0.88, z, snow); }
+    box(g, 0.1, 0.12, 3.6, x, y + 0.62, 0, wood); box(g, 0.1, 0.12, 3.6, x, y + 0.3, 0, wood); box(g, 0.16, 0.06, 3.6, x, y + 0.7, 0, snow);
+    return { x0: x - 0.15, x1: x + 0.15, y0: y, y1: y + 0.9 };
+  },
+  stump(g, x, y) {
+    cyl(g, 0.42, 0.5, 0.62, x, y + 0.31, 0, M(0x6b4226), 14);
+    cyl(g, 0.44, 0.44, 0.1, x, y + 0.66, 0, M(0xf4f8ff), 14);
+    return { x0: x - 0.45, x1: x + 0.45, y0: y, y1: y + 0.7 };
+  },
+  sock(g, x, y) {
+    // a washing line high above with frozen laundry – one long stripy sock hangs down to him
+    const pole = M(0xb0b6c0, { metalness: 0.5 });
+    cyl(g, 0.15, 0.15, 19, x, y + 9.5, -6, pole, 8); cyl(g, 0.15, 0.15, 19, x, y + 9.5, 5, pole, 8);
+    cyl(g, 0.03, 0.03, 11, x, y + 18.5, -0.5, M(0xdddddd), 6).rotation.x = Math.PI / 2;
+    box(g, 2.4, 3, 0.1, x, y + 17, -3.5, M(0x5aa9ff)); box(g, 2, 2.5, 0.1, x, y + 17.2, 2.6, M(0xffd166));
+    const tex = TEX.candy().clone(); tex.needsUpdate = true; tex.repeat.set(1, 8);
+    const sockM = new THREE.MeshStandardMaterial({ map: tex, color: 0xffd0d0 });
+    const top = 18.5, bot = 1.15;
+    cyl(g, 0.22, 0.22, top - bot, x, y + bot + (top - bot) / 2, 0, sockM, 10);
+    ball(g, 0.44, 0.26, 0.3, x + 0.22, y + 1.12, 0, sockM);
+    ball(g, 0.12, 0.2, 0.25, x, y + top, 0, M(0x8a5a35));   // clothes peg
+    for (const dy of [3, 8, 13]) ball(g, 0.26, 0.06, 0.26, x, y + dy, 0, M(0xe6f6ff));   // frost rings
+    return { x0: x - 0.3, x1: x + 0.55, y0: y + 0.92, y1: y + 30 };
+  },
+  branch(g, x, y) {
+    fir(g, x + 0.4, y - 0.2, -6.5, 1.2);
+    const br = add(g, new THREE.CylinderGeometry(0.08, 0.22, 7, 6), M(0x4a2e1a), x, y + 1.3, -2.8);
+    br.rotation.x = Math.PI / 2 - 0.06;
+    for (let k = 0; k < 7; k++) {
+      const c = add(g, firGeo.cone, M(0x1b5a36), x + (k % 2 ? 0.22 : -0.22), y + 1.5, 0.4 - k * 0.6);
+      c.scale.set(0.5, 0.85, 0.5); c.rotation.x = Math.PI;
+    }
+    box(g, 0.8, 0.14, 4.6, x, y + 1.62, -1.6, M(0xf4f8ff));
+    return { x0: x - 0.45, x1: x + 0.45, y0: y + 0.95, y1: y + 2.2 };
+  },
+};
+function buildSledLevel(g, lv) {
+  const tr = sledTrack(lv.track);
+  L.sled = { segs: tr.segs, gaps: tr.gaps, ice: tr.ice, end: tr.end, obs: [], flags: [], lamps: [], checkpoint: 0, sprayT: 0, swishT: 0 };
+  L.segs = [[-1e9, 1e9]]; L.minX = -6; L.maxX = lv.len + 6;
+  const snowTex = canvasTex('snow', 256, 256, (c, w, h) => {
+    c.fillStyle = '#eef3ff'; c.fillRect(0, 0, w, h);
+    for (let k = 0; k < 900; k++) { c.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,0.9)' : 'rgba(140,160,210,0.25)'; c.fillRect(rnd() * w, rnd() * h, 2, 2); }
+  });
+  const top = new THREE.MeshStandardMaterial({ map: snowTex, color: 0xd4dcef, roughness: 0.9 });
+  const front = new THREE.MeshStandardMaterial({ color: 0xaabbdd, roughness: 0.9 });
+  const uv = (v, a, s, i, j) => new THREE.Vector2(v[a * 3 + i] / s, v[a * 3 + j] / s);
+  const UVG = {
+    generateTopUV: (gg, v, a, b, c) => [uv(v, a, 8, 0, 1), uv(v, b, 8, 0, 1), uv(v, c, 8, 0, 1)],
+    generateSideWallUV: (gg, v, a, b, c, d) => [uv(v, a, 6, 0, 2), uv(v, b, 6, 0, 2), uv(v, c, 6, 0, 2), uv(v, d, 6, 0, 2)],
+  };
+  // the hill: one snow block between frozen streams
+  for (const seg of tr.segs) {
+    const bottom = -6, sh = new THREE.Shape();
+    sh.moveTo(seg[0][0], bottom);
+    for (const [x, y] of seg) sh.lineTo(x, y);
+    sh.lineTo(seg[seg.length - 1][0], bottom); sh.lineTo(seg[0][0], bottom);
+    const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 60, bevelEnabled: false, UVGenerator: UVG }), [front, top]);
+    m.position.z = -54; g.add(m);
+  }
+  const s0 = tr.segs[0][0];
+  box(g, 80, 0.4, 60, s0[0] - 40, s0[1] - 0.2, -24, top);              // flat snow before the start
+  box(g, lv.len + 700, 0.4, 420, lv.len / 2 + 100, -0.2, -204, top);   // the valley (the end of the ride is down here)
+  box(g, 120, 0.4, 60, tr.end + 60, -0.2, -24, top);
+  for (const gp of tr.gaps) {
+    const ice = M(0x7fb8e6, { roughness: 0.1, metalness: 0.2, emissive: 0x0a2a4a });
+    box(g, gp.x1 - gp.x0 + 0.4, 0.3, 60, (gp.x0 + gp.x1) / 2, gp.bottom + 1.2, -24, ice);
+    for (let k = 0; k < 5; k++) ball(g, 0.25, 0.2, 0.25, gp.x0 + 0.5 + rnd() * (gp.x1 - gp.x0 - 1), gp.bottom + 1.4, -1 - rnd() * 3, M(0xdaf0ff));
+  }
+  for (const [a, b] of tr.ice) {
+    const ya = groundY(a + 0.01), yb = groundY(b - 0.01);
+    const p = box(g, Math.hypot(b - a, yb - ya), 0.06, 5, (a + b) / 2, (ya + yb) / 2 + 0.03, 0,
+      new THREE.MeshStandardMaterial({ color: 0xbfe6ff, roughness: 0.05, metalness: 0.4, transparent: true, opacity: 0.8 }));
+    p.rotation.z = Math.atan2(yb - ya, b - a);
+  }
+  // trees, snowmen, houses in the valley
+  const forest = !!lv.forest;
+  for (let x = -16; x < lv.len + 40; x += 3 + rnd() * (forest ? 3 : 7)) {
+    if (lv.finale && x > lv.len - 26) break;   // keep the view free for the house and the big tree
+    const z = -7 - rnd() * (forest ? 14 : 24);
+    fir(g, x, groundY(clamp(x, -7.9, tr.end)) - 0.3, z, 0.7 + rnd() * (forest ? 1.7 : 1.1));
+  }
+  if (forest) for (let x = -10; x < lv.len + 30; x += 7 + rnd() * 7) if (!lv.road || Math.abs(x - lv.road) > 45) fir(g, x, groundY(clamp(x, -7.9, tr.end)) - 0.3, -32 - rnd() * 14, 2.4);
+  for (const [x, z, s] of lv.snowmen || []) snowman(g, x, groundY(x) - 0.3, z, s);
+  if (!lv.finale) {
+    house(g, lv.len * 0.25, 0, -110, 80, 48);
+    house(g, lv.len * 0.75, 0, -135, 70, 44);
+    house(g, lv.len + 50, 0, -105, 90, 52);
+  }
+  // obstacles and checkpoint flags
+  for (const it of lv.items) {
+    const [type, x] = it, y = groundY(x);
+    if (type === 'flag') {
+      const f = new THREE.Group(); f.position.set(x, y, -1.5); g.add(f);
+      cyl(f, 0.05, 0.05, 2.6, 0, 1.3, 0, M(0xdddddd), 6);
+      const cloth = add(f, new THREE.PlaneGeometry(0.9, 0.55), new THREE.MeshStandardMaterial({ color: 0xe63946, side: THREE.DoubleSide }), 0.47, 2.3, 0);
+      L.sled.flags.push({ x, cloth, got: false });
+    } else { const b = SOB[type](g, x, y); b.type = type; b.x = x; L.sled.obs.push(b); }
+  }
+  // a garden lamp where the grown-up comes out – and a road for the car
+  for (const l of lv.lights) if (typeof l === 'number') L.sled.lamps.push(lampPost(g, l + 5, groundY(l + 5)));
+  if (lv.road) {
+    box(g, 500, 0.1, 16, lv.road, 0.02, -70, M(0x2e3138, { roughness: 0.9 }));
+    for (let k = -20; k <= 20; k++) box(g, 6, 0.04, 0.6, lv.road + k * 12, 0.1, -70, M(0xf2e9c8));
+    for (const s of [-1, 1]) box(g, 500, 1.2, 1.2, lv.road, 0.6, -70 + s * 9, M(0xf4f8ff));
+  }
+  // bears
+  let ci = 0;
+  const addBear = (x, y) => {
+    const c = ci++ % BEAR_COLORS.length, b = makeBear(c);
+    b.position.set(x, y, 0); g.add(b);
+    L.bears.push({ m: b, x, y, got: false, ph: rnd() * 6, color: BEAR_COLORS[c] });
+  };
+  const gyOr = x => { const y = groundY(x); return y > -40 ? y : null; };
+  for (const b of lv.bears) {
+    const n = b[2];
+    if (b[0] === 'r' || b[0] === 'h') for (let k = 0; k < n; k++) { const x = b[1] + k * 1.2; addBear(x, (gyOr(x) || 0) + (b[0] === 'h' ? 1.7 : 0.45)); }
+    else if (b[0] === 'a') {
+      const span = n >= 4 ? 3.6 : 2.6, xa = b[1] - span / 2, xb = b[1] + span / 2;
+      let ya = gyOr(xa), yb = gyOr(xb);
+      const gp = sledGap(b[1]);
+      if (gp) { ya = gp.top; yb = gp.top; }
+      for (let k = 0; k < n; k++) {
+        const t = n === 1 ? 0.5 : k / (n - 1);
+        addBear(xa + t * span, lerp(ya, yb, t) + 0.7 + 1.0 * Math.sin(Math.PI * (0.15 + t * 0.7)));
+      }
+    }
+  }
+  // the end: an igloo – or, in the last room, the house with the big Christmas tree
+  const ex = lv.len, ey = groundY(ex);
+  L.gemPos = { x: ex, y: ey + 1.0 };
+  if (lv.finale) buildFinaleSet(g, ex, ey);
+  else {
+    const ig = new THREE.Group(); ig.position.set(ex + 3.4, ey, -1.6); g.add(ig);
+    const iceM = M(0xe6f2ff, { roughness: 0.5 });
+    add(ig, new THREE.SphereGeometry(2.4, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), iceM, 0, 0, 0);
+    const tun = add(ig, new THREE.CylinderGeometry(1.0, 1.0, 1.8, 16, 1, false, 0, Math.PI), iceM, -2.3, 0, 0);
+    tun.rotation.z = Math.PI / 2;
+    const door = add(ig, new THREE.CircleGeometry(0.8, 16, 0, Math.PI), new THREE.MeshBasicMaterial({ color: 0x1a2440 }), -3.21, 0.02, 0);
+    door.rotation.y = -Math.PI / 2;
+    for (let k = 0; k < 3; k++) for (let j = 0; j < 8; j++) {
+      const a = j / 8 * Math.PI * 2 + k * 0.4, e = 0.35 + k * 0.4;
+      box(ig, 0.05, 0.05, 0.9, Math.cos(a) * Math.cos(e) * 2.41, Math.sin(e) * 2.41, Math.sin(a) * Math.cos(e) * 2.41, M(0xc8dcf2)).rotation.y = -a;
+    }
+    L.glows.push({ x: ex + 1, y: ey + 1, z: 0.8, color: 0x66ddff, flicker: 0.1, base: 1.0 });
+  }
+}
+function buildFinaleSet(g, ex, ey) {
+  // the family house – huge, he is tiny – with lit windows and the front door
+  house(g, ex + 16, ey, -32, 120, 64, true);
+  const door = new THREE.Group(); door.position.set(ex + 16, ey, -31.7); g.add(door);
+  box(door, 14, 25, 0.6, 0, 12.5, 0, M(0x8c1c2c));
+  ball(door, 0.7, 0.7, 0.5, 4.6, 12, 0.5, M(0xffd166, { metalness: 0.7, roughness: 0.3 }));
+  add(door, new THREE.TorusGeometry(2.6, 0.8, 10, 24), M(0x1b5a36), 0, 18, 0.8);
+  ball(door, 0.6, 0.6, 0.4, 0, 15.6, 1.3, M(0xd62839));
+  box(door, 20, 1.4, 7, 0, 0.7, 3.5, M(0xc9c0b0));
+  // the big Christmas tree in the garden, lit up – the diamond lies under it
+  fir(g, ex + 3, ey - 0.3, -9, 3.1);
+  const lightMats = [0xff4040, 0xffd040, 0x40a0ff, 0x60ff80].map(c => new THREE.MeshBasicMaterial({ color: c, fog: false }));
+  const bulb = new THREE.SphereGeometry(0.5, 8, 6);
+  for (let k = 0; k < 150; k++) {
+    const u = k / 150, yy = 8 + u * 31, r = 11.2 * (1 - (yy - 7) / 34) + 0.9, a = k * 2.4;
+    add(g, bulb, lightMats[k % 4], ex + 3 + Math.cos(a) * r, ey + yy, -9 + Math.sin(a) * r);
+  }
+  L.treeLights = lightMats;
+  const star = add(g, new THREE.OctahedronGeometry(2.4, 0), new THREE.MeshBasicMaterial({ color: 0xffe066, fog: false }), ex + 3, ey + 41.5, -9);
+  const sg = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.glow(), color: 0xffd27a, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+  sg.position.copy(star.position); sg.scale.set(18, 18, 1); g.add(sg);
+  L.spinners.push(star);
+  present(g, ex - 2.2, ey, -1.2, 1.1, 0.8, 0xd62839); present(g, ex + 2.0, ey, -1.6, 1.4, 1.0, 0x2a9d8f); present(g, ex + 0.3, ey, -3.0, 0.9, 1.2, 0x3a6ea5);
+  L.glows.push({ x: ex, y: ey + 7, z: -2, color: 0xffb070, flicker: 0.25, base: 2.0 });
+  for (let k = 0; k < 6; k++) house(g, ex - 150 + k * 60, 0, -170 - (k % 2) * 30, 60 + (k % 3) * 10, 36 + (k % 2) * 10);
+}
+
+// stars, moon and falling snow (outdoors only)
+const sky = new THREE.Group(); sky.visible = false; scene.add(sky);
+(function buildSky() {
+  const n = 600, pos = new Float32Array(n * 3);
+  for (let k = 0; k < n; k++) {
+    const a = Math.random() * Math.PI, e = 0.05 + Math.random() * 1.2, r = 300;
+    pos[k * 3] = Math.cos(a) * Math.cos(e) * r; pos[k * 3 + 1] = Math.sin(e) * r - 30; pos[k * 3 + 2] = -Math.sin(a) * Math.cos(e) * r;
+  }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  sky.add(new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffffff, size: 2, sizeAttenuation: false, fog: false })));
+  add(sky, new THREE.CircleGeometry(12, 32), new THREE.MeshBasicMaterial({ color: 0xfff6d8, fog: false }), -60, 110, -280);
+  const mg = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.glow(), color: 0xbfd4ff, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+  mg.position.set(-60, 110, -281); mg.scale.set(90, 90, 1); sky.add(mg);
+})();
+const SNOW_N = 600;
+const snowfall = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ map: TEX.glow(), color: 0xffffff, size: 0.25, transparent: true, opacity: 0.9, depthWrite: false, fog: false }));
+snowfall.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(SNOW_N * 3), 3));
+snowfall.visible = false; snowfall.frustumCulled = false; scene.add(snowfall);
+(function () { const p = snowfall.geometry.attributes.position.array; for (let k = 0; k < SNOW_N; k++) { p[k * 3] = (Math.random() - 0.5) * 50; p[k * 3 + 1] = Math.random() * 34 - 14; p[k * 3 + 2] = -Math.random() * 30 + 6; } })();
+function updateSky(dt) {
+  if (!sky.visible) return;
+  sky.position.copy(camera.position);
+  snowfall.position.set(camera.position.x, camera.position.y - 2, 0);
+  snowfall.scale.setScalar(Math.max(1, camera.position.z / 12));   // when the camera flies away: a bigger snow cloud
+  const p = snowfall.geometry.attributes.position.array;
+  for (let k = 0; k < SNOW_N; k++) {
+    p[k * 3 + 1] -= dt * (1.2 + (k % 5) * 0.25);
+    p[k * 3] += Math.sin(clock * 0.8 + k) * dt * 0.3 - dt * 0.3;
+    if (p[k * 3 + 1] < -14) p[k * 3 + 1] += 34;
+    if (p[k * 3] < -25) p[k * 3] += 50;
+  }
+  snowfall.geometry.attributes.position.needsUpdate = true;
+}
+
+// the car on the road down in the valley: its headlights light everything up
+const car = new THREE.Group(); car.visible = false; scene.add(car);
+(function buildCar() {
+  const body = M(0x2a6fd6, { roughness: 0.35, metalness: 0.4 }), dark = M(0x111111), glass = M(0x9fc4e8, { roughness: 0.1, metalness: 0.5 });
+  box(car, 44, 9, 17, 0, 7.5, 0, body);
+  box(car, 24, 7, 15.5, 2, 15, 0, glass);
+  box(car, 25, 1.2, 16.5, 2, 18.8, 0, body);
+  for (const x of [-13, 14]) for (const z of [-7.6, 7.6]) { const w = cyl(car, 4, 4, 3, x, 4, z, dark, 18); w.rotation.x = Math.PI / 2; }
+  const lamp = new THREE.MeshBasicMaterial({ color: 0xffffee, fog: false });
+  for (const z of [-5.5, 5.5]) {
+    add(car, new THREE.BoxGeometry(0.4, 2, 3.5), lamp, -22.1, 8, z);
+    const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.glow(), color: 0xffffdd, transparent: true, opacity: 0.95, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false }));   // shines through the trees
+    gl.position.set(-24, 8, z); gl.scale.set(30, 30, 1); car.add(gl);
+  }
+  const beam = new THREE.Mesh(new THREE.ConeGeometry(14, 60, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0xffffcc, transparent: true, opacity: 0.1, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
+  beam.rotation.z = -Math.PI / 2; beam.position.set(-52, 8, 0); car.add(beam);
+})();
+function updateCar(dt) {
+  if (!ev || !ev.car || !car.visible) return;
+  // it comes from far away while you hear it, passes behind you while the light is on, and drives off
+  const t = ev.phase === 'warn' ? ev.t - L.lv.warn : ev.phase === 'on' ? ev.t : 3.8 + ev.t;
+  const x = ev.ax + 85 - 45 * t;
+  car.position.set(x, 0, -70);
+  if (ev.phase !== 'off') { ev.engT = (ev.engT || 0) - dt; if (ev.engT <= 0) { ev.engT = 0.12; SFX.engine(1 - Math.min(1, Math.abs(x - ev.ax) / 90)); } }
+  if (ev.caught) setBubble(ui.bubbleH, T.caught, 'alarm');
+  if (ui.bubbleH.classList.contains('show')) placeAt(ui.bubbleH, P.x + 1.2, P.y + 3.6, 0);
+}
+
+// ---------- sledge physics ----------
+function sledCrash(why) {
+  if (state !== 'play') return;
+  state = 'crash'; stateT = 0; P.crash = why; P.crashSpin = 0; P.respawning = false;
+  if (why === 'splash') { SFX.splash(); P.vy = -1.5; }
+  else { SFX.crash(); P.vy = 6; P.vx *= 0.3; }
+  buzz([80, 40, 140]);
+  burst(P.x, P.y + 0.5, 0.4, [0xffffff, 0xdde8ff], 22, 4, { life: 0.7, size: 0.4, g: 8 });
+  setBubble(ui.bubbleW, T.fell, 'big');
+  P.grounded = false; P.duck = false;
+}
+function updateCrash(dt) {
+  P.vy -= SLED_GRAV * dt; P.y += P.vy * dt; P.x += P.vx * dt;
+  P.crashSpin += dt * (P.crash === 'splash' ? 2 : 9);
+  const gy = groundY(P.x);
+  if (P.crash !== 'splash' && gy > -40 && P.y < gy) { P.y = gy; P.vy = Math.abs(P.vy) * 0.3; P.vx *= 0.5; }
+  if (P.crash === 'splash') P.vy = Math.max(P.vy, -2);
+  if (stateT > 1.4 && !P.respawning) { P.respawning = true; sledRespawn(); }
+}
+function sledRespawn() {
+  fadeTo(() => {
+    const x = L.sled.checkpoint;
+    Object.assign(P, { x, y: groundY(x), vx: 0, vy: 0, grounded: true, wasGround: true, duck: false, hidden: false, crashSpin: 0, crash: null, jumpBuf: 0, squash: 0 });
+    ev = null; lightTarget = 0; human.visible = false; car.visible = false;
+    L.lv.lights.forEach((l, k) => { if (lightX(l) > x) L.lightsDone[k] = false; });
+    setBubble(ui.bubbleW, null); setBubble(ui.bubbleH, null); ui.vignette.style.opacity = 0; ui.excl.style.display = 'none';
+    W.root.rotation.z = 0;
+    state = 'play'; stateT = 0; clearInput();
+    camX = cameraTargetX(); camYoff = P.y;
+    showBanner(T.again, 1.0);
+  });
+}
+function updateSled(dt) {
+  if (jumpEdge) { P.jumpBuf = 0.16; jumpEdge = false; }
+  P.jumpBuf -= dt;
+  const S = L.sled, ice = onIce(P.x);
+  const sl = P.grounded ? slopeAt(P.x) : 0;
+  P.face = 1;
+  P.duck = keys.duck;
+  if (P.duck && !P.wasDuck) SFX.hide();
+  P.wasDuck = P.duck;
+  // speed: slides by itself (faster downhill); ▶ faster; ◀ brakes (not on ice); lying flat in the snow stops him
+  let target = 4.6 + Math.max(0, -sl) * 6, rate = 2.2;
+  if (keys.right) { target += 2.8; rate = 3; }
+  if (ice) target += 1.4;
+  if (!ice && (keys.left || (P.duck && P.vx < 1.2))) { target = 0; rate = keys.left ? 8 : 6; }
+  if (P.grounded) P.vx = damp(P.vx, target, rate, dt);
+  if (P.vx < 0.15 && target === 0) P.vx = 0;
+  // jump
+  P.coyote = P.grounded ? 0.12 : P.coyote - dt;
+  if (P.jumpBuf > 0 && P.coyote > 0) {
+    P.vy = Math.max(P.vy, 0) + SLED_JUMP; P.grounded = false; P.coyote = 0; P.jumpBuf = 0; P.squash = -0.25;
+    SFX.jump(); burst(P.x - 0.4, P.y + 0.1, 0.3, 0xffffff, 6, 1.5, { life: 0.35, size: 0.25 });
+  }
+  const ox = P.x;
+  P.x = Math.min(P.x + P.vx * dt, L.maxX - 1);
+  const gy = groundY(P.x);
+  if (P.grounded) {
+    const fy = P.y + P.vy * dt - 0.5 * SLED_GRAV * dt * dt;
+    if (gy > -40 && fy <= gy + 0.06) { P.y = gy; P.vy = P.vx * slopeAt(P.x); }
+    else { P.y = fy; P.vy -= SLED_GRAV * dt; P.grounded = false; }
+  } else {
+    P.vy = Math.max(P.vy - SLED_GRAV * dt, -20); P.y += P.vy * dt;
+    if (gy > -40 && P.y <= gy) {
+      if (gy - P.y > 0.5 && sledGap(ox)) { P.y = gy - 0.5; sledCrash('wall'); return; }   // bumped into the far bank of the stream
+      P.y = gy; P.grounded = true; P.vy = P.vx * slopeAt(P.x); P.squash = 0.25;
+      SFX.land(); buzz(25);
+      burst(P.x, P.y + 0.05, 0.3, 0xffffff, 8, 1.8, { life: 0.4, size: 0.3 });
+    }
+  }
+  const gap = sledGap(P.x);
+  if (gap && P.y < gap.bottom + 1.3) { sledCrash('splash'); return; }
+  // obstacles
+  const h = P.duck ? SLED_H_DUCK : SLED_H;
+  for (const o of S.obs) {
+    if (P.x + SLED_W > o.x0 && P.x - SLED_W < o.x1 && P.y + h > o.y0 + 0.05 && P.y < o.y1 - 0.12) { sledCrash('hit'); return; }
+  }
+  // checkpoints
+  for (const f of S.flags) if (!f.got && P.x > f.x) {
+    f.got = true; S.checkpoint = f.x; f.cloth.material.color.set(0x3ddc63);
+    SFX.tap(); burst(f.x, P.y + 2.2, -1.5, [0x3ddc63, 0xffffff], 10, 2, { life: 0.5, size: 0.3 });
+  }
+  // snow spray and the swish of the runners
+  if (P.grounded && P.vx > 1) {
+    S.sprayT -= dt;
+    if (S.sprayT <= 0) { S.sprayT = 0.06; burst(P.x - 0.6, P.y + 0.08, 0.2 + Math.random() * 0.3, 0xffffff, 1, 0.8 + P.vx * 0.15, { life: 0.35, size: 0.22, up: 1 }); }
+    S.swishT -= dt;
+    if (S.swishT <= 0) { S.swishT = 0.3; noise(0.32, { vol: 0.012 + P.vx * 0.004, freq: 3000, type: 'highpass' }); }
+  }
+  P.onPlat = false;
+  P.hidden = P.duck && P.grounded && P.vx < 0.4;      // stopped and lying flat in the snow
+  afterMove(h);
+}
+
+// ---------- the finale: zoom out over the garden, the house and the Christmas tree ----------
+let finale = null;
+function startFinale() {
+  state = 'finale'; stateT = 0;
+  finale = { t: 0, cx: camera.position.x, cy: camera.position.y, cz: camera.position.z, lx: camX, ly: camYoff + 1.45, said: false };
+  startCarol();
+  setBubble(ui.bubbleW, null); ui.hud.classList.remove('on');
+}
+function updateFinale(dt) {
+  const f = finale; f.t += dt;
+  const k = sstep(0.8, 9.5, f.t);
+  const ex = L.lv.len, ey = groundY(ex);
+  camera.position.set(lerp(f.cx, ex + 6, k), lerp(f.cy, ey + 30, k), lerp(f.cz, 118, k));
+  camera.lookAt(lerp(f.lx, ex + 8, k), lerp(f.ly, ey + 24, k), lerp(0, -14, k));
+  if (f.t > 2.5 && !f.said) { f.said = true; showBanner(T.merry, 6); }
+  if (Math.random() < 0.25) burst(ex + 3 + (Math.random() - 0.5) * 10, ey + 41.5 + (Math.random() - 0.5) * 3, -8, [0xffe066, 0xffffff], 1, 1.2, { life: 0.9, size: 0.8 });
+  if (f.t > 10.5 && state === 'finale') { state = 'done'; showFinal(); }
 }
 
 // =====================================================================
@@ -1436,7 +1976,7 @@ const ui = {
   vignette: $('vignette'), fade: $('fade'),
   sTitle: $('sTitle'), sDone: $('sDone'), sPause: $('sPause'), sFinal: $('sFinal'),
   cDuck: $('cDuck'), cJump: $('cJump'), cRight: $('cRight'), sCine: $('sCine'), flash: $('flash'),
-  cBall: $('cBall'), cUp: $('cUp'), cDown: $('cDown'),
+  cBall: $('cBall'), cUp: $('cUp'), cDown: $('cDown'), cLeft: $('cLeft'),
 };
 const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 function applyTexts() {
@@ -1467,7 +2007,7 @@ function renderTitle() {
   LEVELS.forEach((_, i) => {
     if (i % 5 === 0) {
       row = document.createElement('div'); row.className = 'row strip'; rows.appendChild(row);
-      const lab = document.createElement('div'); lab.className = 'stripLab'; lab.textContent = ['🎅', '💪', '👑'][i / 5]; row.appendChild(lab);
+      const lab = document.createElement('div'); lab.className = 'stripLab'; lab.textContent = ['🎅', '💪', '👑', '🛷'][i / 5]; row.appendChild(lab);
     }
     const b = document.createElement('button');
     const locked = i >= save.unlocked;
@@ -1550,7 +2090,7 @@ let gemAnim = null;
 let cine = null;            // transformation cut-scene
 
 function isSuper() { return levelIdx >= 5; }
-function isKing() { return levelIdx >= 10; }
+function isKing() { return levelIdx >= 10 && levelIdx < 15; }   // the crown ball is for digging (world 3)
 function defaultLevel() {
   for (let i = 0; i < LEVELS.length; i++) if (!save.gems[i] && i < save.unlocked) return i;
   return 0;
@@ -1564,6 +2104,8 @@ function resetPlayer() {
   setBubble(ui.bubbleW, null); setBubble(ui.bubbleH, null);
   ui.excl.style.display = 'none'; ui.vignette.style.opacity = 0;
   W.root.rotation.z = 0;
+  finale = null; car.visible = false; P.crash = null; P.respawning = false;
+  if (L && L.sled) P.y = groundY(0);
 }
 function loadLevel(i) {
   levelIdx = i;
@@ -1571,7 +2113,7 @@ function loadLevel(i) {
   buildLevel(i);
   ui.controls.classList.toggle('king', isKing());
   resetPlayer();
-  camX = cameraTargetX(); camYoff = 0;
+  camX = cameraTargetX(); camYoff = L.sled ? P.y : 0;
   ui.bearCount.textContent = '0'; ui.bearTotal.textContent = L.bearTotal;
   renderGemPill();
 }
@@ -1602,6 +2144,7 @@ function nextLevel() {
 }
 function goHome() {
   fadeTo(() => {
+    stopCarol();
     state = 'title'; cine = null;
     ui.hud.classList.remove('on'); ui.controls.classList.remove('on');
     loadLevel(defaultLevel());
@@ -1629,6 +2172,7 @@ function overlaps(x, y, h, s) {
 }
 // height of whatever is below (floor, obstacle or tree branch)
 function supportY(x, y) {
+  if (L.sled) { const g = groundY(x); return g > -40 ? g : -50; }
   let gy = onFloorAt(x) ? 0 : -50;
   for (const s of L.solids) if (x > s.x0 && x < s.x1 && s.y1 <= y + 0.01) gy = Math.max(gy, s.y1);
   for (const p of L.platforms) if (x > p.x0 && x < p.x1 && p.y <= y + 0.01) gy = Math.max(gy, p.y);
@@ -1647,6 +2191,7 @@ function supportY(x, y) {
 
 function updatePlayer(dt) {
   readInput();
+  if (L.sled) { ballEdge = false; updateSled(dt); return; }
   if (ballEdge) { ballEdge = false; if (isKing() && !P.hang) toggleBall(); }
   if (P.ball) { updateBall(dt); return; }
   if (jumpEdge) { P.jumpBuf = 0.16; jumpEdge = false; }
@@ -1858,7 +2403,7 @@ function updateBall(dt) {
 }
 
 function afterMove(h) {
-  if (P.y < -2.6) {   // fell into a hole
+  if (!L.sled && P.y < -2.6) {   // fell into a hole
     state = 'fell'; stateT = 0; SFX.fall();
     setBubble(ui.bubbleW, T.fell, 'big');
     return;
@@ -1957,10 +2502,11 @@ function updateEvent(dt) {
   if (!ev) {
     for (let i = 0; i < lv.lights.length; i++) {
       const l = lv.lights[i];
-      const inside = typeof l === 'number' ? P.x > l : (P.x > l[0] && P.x < l[1] && P.y > l[2] - 0.1 && P.y < l[3]);
+      const inside = typeof l === 'number' ? P.x > l : l.car ? P.x > l.x : (P.x > l[0] && P.x < l[1] && P.y > l[2] - 0.1 && P.y < l[3]);
       if (!L.lightsDone[i] && inside) {
         L.lightsDone[i] = true;
-        ev = { phase: 'warn', t: 0, stepT: 0.1, fy: typeof l === 'number' ? 0 : l[2] };
+        ev = { phase: 'warn', t: 0, stepT: 0.1, fy: typeof l === 'number' || l.car ? 0 : l[2], car: !!l.car, ax: P.x + 6 };
+        if (ev.car) car.visible = true;
         return;
       }
     }
@@ -1978,12 +2524,14 @@ function updateEvent(dt) {
     ev.stepT -= dt;
     if (ev.stepT <= 0) {
       const k = ev.t / WARN;
-      SFX.step(0.18 + 0.4 * k); shake = 0.05 + 0.12 * k;
-      ev.stepT = 0.5 - 0.15 * k;
+      if (ev.car) { shake = 0.02 + 0.05 * k; ev.stepT = 0.2; }   // a car is coming… (engine sound: updateCar)
+      else { SFX.step(0.18 + 0.4 * k); shake = 0.05 + 0.12 * k; ev.stepT = 0.5 - 0.15 * k; }
     }
     if (ev.t >= WARN) {
       ev.phase = 'on'; ev.t = 0; SFX.click();
-      ev.ax = P.x; human.visible = true; ev.walkPh = 0; ev.stepSoundT = 0;
+      if (!ev.car) ev.ax = P.x;
+      ev.walkPh = 0; ev.stepSoundT = 0;
+      if (ev.car) car.visible = true; else human.visible = true;
     }
   } else if (ev.phase === 'on') {
     lightTarget = 1;
@@ -1991,7 +2539,7 @@ function updateEvent(dt) {
     if (ev.t >= ON) { ev.phase = 'off'; ev.t = 0; SFX.click(); }
   } else if (ev.phase === 'off') {
     lightTarget = 0;
-    if (ev.t > 0.9) { ev = null; human.visible = false; }
+    if (ev.t > (ev.car ? 1.2 : 0.9)) { ev = null; human.visible = false; car.visible = false; }
   }
 }
 function getCaught() {
@@ -2008,7 +2556,7 @@ function getCaught() {
 
 // human legs walking behind the Wichtel while the light is on
 function updateHuman(dt) {
-  if (!human.visible || !ev) return;
+  if (!human.visible || !ev || ev.car) return;
   const t = ev.phase === 'on' ? ev.t : ev.phase === 'off' ? 3.8 + ev.t : 0;
   let x, walking;
   const a = ev.ax;
@@ -2016,7 +2564,8 @@ function updateHuman(dt) {
   else if (t < 1.1) { x = lerp(a + 13, a + 1.8, t / 1.1); walking = true; }
   else if (t < 2.7) { x = a + 1.8; walking = false; }
   else { x = lerp(a + 1.8, a - 16, Math.min(1, (t - 2.7) / 1.8)); walking = true; }
-  human.position.x = x; human.position.y = ev.fy || 0;
+  human.position.x = x;
+  if (L.sled) { const hy = groundY(x); if (hy > -40) human.position.y = hy; } else human.position.y = ev.fy || 0;
   if (walking) {
     ev.walkPh += dt * 9;
     ev.stepSoundT -= dt;
@@ -2190,7 +2739,7 @@ function finishTransform() {
   ui.banner.classList.remove('show'); bannerTimer = 0;
   if (kind === 'super') { save.super = true; persist(); startGame(5); }
   else if (kind === 'king') { save.king = true; save.unlocked = Math.max(save.unlocked, 11); persist(); startGame(10); }
-  else { save.sled = true; persist(); state = 'done'; showFinal(); }   // the colourful stage stays behind the final screen
+  else { save.sled = true; save.unlocked = Math.max(save.unlocked, 16); persist(); startGame(15); }
 }
 
 // =====================================================================
@@ -2218,6 +2767,9 @@ function animateWichtel(dt) {
     const hc = BS / 2 * cs;                     // spin around his middle (where the ball will be)
     w.root.rotation.z = ang;
     w.root.position.x += hc * Math.sin(ang); w.root.position.y += hc * (1 - Math.cos(ang));
+  } else if (L.sled && !cine) {   // on the sledge: tilt with the hill, tumble when crashing
+    if (state === 'crash') w.root.rotation.z = -P.crashSpin;
+    else w.root.rotation.z = damp(w.root.rotation.z, P.grounded || state !== 'play' ? Math.atan(slopeAt(P.x)) : clamp(P.vy * 0.03, -0.35, 0.3), 10, dt);
   } else w.root.rotation.z = damp(w.root.rotation.z, 0, 12, dt);
   BALL.visible = ballIn > 0.01;
   if (BALL.visible) {
@@ -2231,13 +2783,13 @@ function animateWichtel(dt) {
   P.duckT = Math.max(P.duckT, sstep(0, 0.3, k));   // first he ducks down
   P.squash = damp(P.squash, 0, 10, dt);
   const d = P.duckT;
-  const front = state === 'gem' || state === 'done' || state === 'transform' || !!cine;
+  const front = state === 'gem' || state === 'done' || state === 'transform' || state === 'finale' || !!cine;
   const faceY = state === 'title' ? 0.35 : front ? 0 : (P.face > 0 ? 0.95 : -0.95) * (P.hang ? 0.6 : 1);
   w.turn.rotation.y = damp(w.turn.rotation.y, lerp(faceY, 0, d), 12, dt);
   const sq = P.squash;
   w.body.scale.set(1 + 0.2 * d + sq * 0.4, 1 - 0.42 * d - sq, 1 + 0.2 * d + sq * 0.4);
 
-  const moving = P.grounded && Math.abs(P.vx) > 0.3;
+  const moving = P.grounded && Math.abs(P.vx) > 0.3 && !L.sled;
   if (moving) P.runPh += dt * (8 + Math.abs(P.vx) * 1.6);
   const s = Math.sin(P.runPh);
   const flex = !!(cine && cine.boom);
@@ -2251,10 +2803,10 @@ function animateWichtel(dt) {
   w.arms[0].rotation.x = damp(w.arms[0].rotation.x, -armA, 20, dt);
   w.arms[1].rotation.x = damp(w.arms[1].rotation.x, armA * 0.6, 20, dt);
   let waveZ = 0;
-  if (state === 'title' || state === 'gem' || state === 'done') waveZ = 2.4 + Math.sin(clock * 9) * 0.4;
+  if (state === 'title' || state === 'gem' || state === 'done' || state === 'finale') waveZ = 2.4 + Math.sin(clock * 9) * 0.4;
   if (P.ballK > 0) { const tuck = 1 - sstep(0, 0.3, P.ballK); armZ *= tuck; waveZ *= tuck; }   // arms in when curling up
   w.arms[0].rotation.z = damp(w.arms[0].rotation.z, -(armZ + waveZ), 14, dt);
-  w.arms[1].rotation.z = damp(w.arms[1].rotation.z, armZ + (state === 'gem' || state === 'done' ? waveZ : 0), 14, dt);
+  w.arms[1].rotation.z = damp(w.arms[1].rotation.z, armZ + (state === 'gem' || state === 'done' || state === 'finale' ? waveZ : 0), 14, dt);
   w.body.position.y = bob + (P.grounded && !moving ? Math.sin(clock * 2.5) * 0.008 : 0);
   w.head.rotation.x = damp(w.head.rotation.x, d * 0.55 - (state === 'transform' && !flex ? 0.25 : 0), 14, dt);
   // hat wobble – trails behind when running, flops when jumping
@@ -2274,7 +2826,7 @@ function animateWichtel(dt) {
   if (!cine) {
     W.superT = (state === 'title' ? save.super : isSuper()) ? 1 : 0;
     W.crownT = save.king && (state === 'title' || isSuper()) ? 1 : 0;
-    W.sledT = save.sled && state === 'title' ? 1 : 0;
+    W.sledT = (save.sled && state === 'title') || (L.sled && state !== 'title') ? 1 : 0;
   }
   w.sled.visible = W.sledT > 0.01; w.sled.scale.setScalar(Math.max(0.001, W.sledT));
   w.turn.position.y = 0.2 * clamp(W.sledT, 0, 1);
@@ -2289,7 +2841,7 @@ function animateWichtel(dt) {
   const lf = (1 - d * 0.85) * (1 - lightLvl);
   w.flameMat.emissiveIntensity = (1.2 + Math.sin(clock * 17) * 0.15 + Math.sin(clock * 7.3) * 0.1) * Math.max(lf, 0.15);
   lantern.position.set(P.x + 0.3 * P.face, P.y + 1.0, 0.9);
-  lantern.intensity = 1.9 * lf * (0.92 + Math.sin(clock * 13) * 0.08);
+  lantern.intensity = 1.9 * lf * (0.92 + Math.sin(clock * 13) * 0.08) * (L.sled ? 0.45 : 1);
   // blob shadow
   const gy = supportY(P.x, P.y);
   W.shadow.visible = gy > -10 && P.y >= gy - 0.01 && !cine;
@@ -2314,7 +2866,18 @@ function updateCamera(dt) {
     camera.lookAt(cine.cx, cine.gy + 1.15, 0);
     return;
   }
+  if (finale) return;   // the finale flies the camera itself
   const half = camDist * TANH * aspect;
+  if (L.sled) {   // sledging: look ahead, follow down the hill
+    const cd = camDist * 1.3, hw = cd * TANH * aspect;
+    let tx = state === 'title' ? P.x - 4 : P.x + 3.8;
+    tx = clamp(tx, L.minX + hw - 0.6, L.maxX - hw + 0.6);
+    camX = damp(camX, tx, 5, dt);
+    if (state !== 'crash' || P.crash !== 'splash') camYoff = damp(camYoff, P.y, 4, dt);
+    camera.position.set(camX + sx, camYoff + 3.6 + sy, cd);
+    camera.lookAt(camX, camYoff + 1.5, 0);
+    return;
+  }
   let tx = cameraTargetX();
   const lo = L.minX + half - 0.6, hi = L.maxX - half + 0.6;
   tx = lo > hi ? (lo + hi) / 2 : clamp(tx, lo, hi);
@@ -2336,9 +2899,14 @@ function updateLighting(dt) {
   amb.intensity = lerp(0.55, 0.6, k);
   amb.color.lerpColors(AMB_DARK, AMB_LIGHT, k);
   hemi.intensity = lerp(0.35, 0.3, k);
-  moon.intensity = 0.55 * (1 - k);
-  sun.intensity = 0.6 * k;
-  scene.background.lerpColors(DARK_BG, LIGHT_BG, k);
+  moon.intensity = (L.sled ? 0.85 : 0.55) * (1 - k);
+  sun.intensity = (L.sled ? 0.3 : 0.6) * k;
+  if (L.sled) amb.intensity = lerp(0.55, 0.42, k);
+  scene.background.lerpColors(L.sled ? SLED_DARK : DARK_BG, L.sled ? SLED_LIGHT : LIGHT_BG, k);
+  if (L.sled) for (const lp of L.sled.lamps) {   // the garden lamp switches on with the grown-up
+    lp.k = damp(lp.k || 0, ev && !ev.car && ev.phase === 'on' && Math.abs(lp.x - P.x) < 30 ? 1 : 0, 10, dt);
+    lp.head.emissiveIntensity = 2.5 * lp.k; lp.glow.material.opacity = 0.9 * lp.k;
+  }
   scene.fog.color.copy(scene.background);
   for (const m of L.moons) m.material.opacity = 0.16 * (1 - k);
 
@@ -2377,8 +2945,22 @@ function updateLighting(dt) {
 // Hints & warnings (for kids who can't read yet: buttons pulse)
 // =====================================================================
 function updateHints() {
-  let pulseJump = false, pulseRight = false, pulseBall = false, pulseUp = false, hint = null;
+  let pulseJump = false, pulseRight = false, pulseBall = false, pulseUp = false, pulseDuck = false, hint = null;
   const lv = L.lv;
+  if (state === 'play' && !ev && L.sled) {
+    // world 4: hop over snowballs and fences, duck under socks and branches, speed up before streams
+    for (const o of L.sled.obs) {
+      const d = o.x0 - P.x;
+      if (d > 0.4 && d < 1.4 + P.vx * 0.5) {
+        if (o.type === 'sock' || o.type === 'branch') { pulseDuck = !P.duck; if (levelIdx <= 16 && !P.duck) hint = T.duckNow; }
+        else if (P.grounded) pulseJump = true;
+      }
+    }
+    for (const gp of L.sled.gaps) {
+      const d = gp.x0 - P.x;
+      if (d > -2.4 && d < 14 && P.grounded) { pulseRight = d > 2.4; pulseJump = d < 2.6; hint = d > 2.4 ? T.faster : T.jump; }
+    }
+  }
   if (state === 'play' && !ev && L.grid) {
     // world 3: roll into a ball in front of walls, dig upwards where needed
     if (!P.ball && P.grounded) {
@@ -2405,13 +2987,15 @@ function updateHints() {
   ui.cBall.classList.toggle('pulse', pulseBall);
   ui.cUp.classList.toggle('pulse', pulseUp);
   const warnNow = state === 'play' && ev && (ev.phase === 'warn' || ev.phase === 'on') && !P.hidden;
-  ui.cDuck.classList.toggle('pulse', !!warnNow && !P.ball);
+  ui.cDuck.classList.toggle('pulse', (!!warnNow && !P.ball) || pulseDuck);
+  ui.cLeft.classList.toggle('pulse', !!warnNow && !!L.sled && P.vx > 0.4);
 
   if (state === 'play') {
-    if (ev && ev.phase === 'warn' && !P.hidden) setBubble(ui.bubbleW, P.ball ? T.still : (P.onPlat || P.hang || (P.y > 0.5 && !L.grid)) ? T.down : T.hide, 'alarm');
+    if (ev && ev.phase === 'warn' && !P.hidden && L.sled) setBubble(ui.bubbleW, P.vx > 0.4 ? T.brake : T.hide, 'alarm');
+    else if (ev && ev.phase === 'warn' && !P.hidden) setBubble(ui.bubbleW, P.ball ? T.still : (P.onPlat || P.hang || (P.y > 0.5 && !L.grid)) ? T.down : T.hide, 'alarm');
     else if (ev && (ev.phase === 'on' || ev.phase === 'warn') && P.hidden) setBubble(ui.bubbleW, T.psst);
     else if (hint) setBubble(ui.bubbleW, hint);
-    else if (pulseJump) setBubble(ui.bubbleW, T.jump);
+    else if (pulseJump && !(L.sled && levelIdx > 16)) setBubble(ui.bubbleW, T.jump);
     else setBubble(ui.bubbleW, null);
   }
   if (ui.bubbleW.classList.contains('show')) placeAt(ui.bubbleW, P.x, P.y + (P.ball ? 1.5 : P.duck ? 1.2 : P.hang ? 2.2 : 1.85), 0);
@@ -2443,7 +3027,7 @@ function frame(now) {
 
 function update(dt) {
   stateT += dt;
-  musicWanted = (state === 'title' || state === 'done' || state === 'pause' || (state === 'play' && !ev) || (state === 'transform' && cine && cine.boom)) ? 0.55 : 0;
+  musicWanted = musicMode === 'carol' ? 0.8 : (state === 'title' || state === 'done' || state === 'pause' || (state === 'play' && !ev) || (state === 'transform' && cine && cine.boom)) ? 0.55 : 0;
 
   if (state === 'play') {
     updatePlayer(dt);
@@ -2451,7 +3035,11 @@ function update(dt) {
   } else if (state === 'caught') {
     P.vy -= GRAV * dt; P.y += P.vy * dt;
     if (P.y <= P.caughtY && P.caughtY > -10) { P.y = P.caughtY; P.vy = 0; }
-    if (stateT > 2.3 && !ev.restarting) { ev.restarting = true; restartLevel(); }
+    if (stateT > 2.3 && !ev.restarting) { ev.restarting = true; if (L.sled) sledRespawn(); else restartLevel(); }
+  } else if (state === 'crash') {
+    updateCrash(dt);
+  } else if (state === 'finale') {
+    updateFinale(dt);
   } else if (state === 'fell') {
     P.vy -= GRAV * 0.4 * dt; P.y += P.vy * dt;
     if (stateT > 1.3 && !P.restarting) { P.restarting = true; restartLevel(); }
@@ -2469,10 +3057,11 @@ function update(dt) {
       if (levelIdx === 4) startTransform('super');
       else if (levelIdx === 9) startTransform('king');
       else if (levelIdx === 14) startTransform('sled');
+      else if (levelIdx === 19) startFinale();
       else showDone();
     }
   } else if (state === 'title') {
-    P.x = 5.2; P.y = 0;
+    P.x = 5.2; P.y = L.sled ? groundY(P.x) : 0;
   }
   if (P.restarting && state !== 'fell') P.restarting = false;
   if (cine && state !== 'pause') updateTransform(dt);
@@ -2480,6 +3069,8 @@ function update(dt) {
   if (state !== 'pause') {
     updateSwings(dt);
     updateHuman(dt);
+    updateCar(dt);
+    updateSky(dt);
     if (cine) cineLighting(); else updateLighting(dt);
     animateWichtel(dt);
     updateCamera(dt);
@@ -2517,7 +3108,7 @@ function showDone() {
 function showFinal() {
   setBubble(ui.bubbleW, null);
   ui.hud.classList.remove('on');
-  $('finalGems').innerHTML = LEVELS.map((_, i) => `<svg class="gem-big" style="width:36px;height:36px;animation-delay:${i * 0.1}s"><use href="#i-gem"/></svg>`).join('');
+  $('finalGems').innerHTML = LEVELS.map((_, i) => `<svg class="gem-big" style="width:22px;height:22px;animation-delay:${i * 0.1}s"><use href="#i-gem"/></svg>`).join('');
   $('finalBears').textContent = save.best.reduce((a, b) => a + b, 0);
   showScreen('sFinal');
   throwConfetti(P.x, P.y + 6);
@@ -2532,5 +3123,5 @@ showScreen('sTitle');
 requestAnimationFrame(frame);
 // debug hook for automated tests
 window.__wichtel = { P, get state() { return state; }, get L() { return L; }, get ev() { return ev; }, get cine() { return cine; },
-  startGame, keys: kbState, pressJump() { jumpEdge = true; }, pressBall() { ballEdge = true; }, finishTransform, ballInWall, ballProbe, gridCell };
+  startGame, keys: kbState, pressJump() { jumpEdge = true; }, pressBall() { ballEdge = true; }, finishTransform, ballInWall, ballProbe, gridCell, groundY, get finale() { return finale; } };
 })();

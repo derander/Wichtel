@@ -18,6 +18,7 @@ is in `lib/`. On tablets and phones, hold the device in **landscape**.
 | Action | Touch | Keyboard |
 | --- | --- | --- |
 | Walk | ◀ ▶ (bottom left) | ← → / A D |
+| Sledge: brake / faster (rooms 16–20) | ◀ / ▶ | ← / → |
 | Jump | ⬆ (bottom right) | Space / ↑ / W |
 | Duck / hide | hat button | ↓ / S |
 | Golden ball on/off (rooms 11–15) | 👑 crown button | C / E / Shift |
@@ -69,7 +70,23 @@ When the light comes on, a ball that **holds still** looks like a decoration and
 A moving ball gets caught. Press the crown again to become the Wichtel (not inside a wall).
 After room 15 he gets a sledge and becomes the **Schlittenkönig**.
 
-Each world ends with a transformation scene. The background turns a plain colour, the Wichtel
+**Part 4: Schlittenkönig 🛷**
+
+16. The garden: learn to hop over snowballs and fences (no light yet)
+17. The washing-line yard: duck under frozen socks; an icy slide
+18. The sledding hill: jump the frozen streams (go faster with ▶, or hop at the edge)
+19. The pine forest: low branches, and a car drives by down in the valley
+20. The big ride: everything together, all the way home
+
+Outside in the snowy garden at night, the sledge slides downhill by itself. ▶ makes it faster,
+◀ brakes (not on ice). Jump hops over snowballs, fences and stumps. Duck lies flat under
+hanging socks and branches. When the grown-up comes out (the garden lamp goes on) or a car's
+headlights shine, brake to a stop and duck: lying still in the snow, he looks like a snowball.
+If you crash or get caught, you start again at the last red flag (it turns green when you pass it).
+The rooms end at an igloo. In room 20 the diamond lies under the big Christmas tree in front of
+the house. Then the camera flies up over the garden while "Jingle Bells" plays: Frohe Weihnachten!
+
+Worlds 1 to 3 end with a transformation scene. The background turns a plain colour, the Wichtel
 flies in from far away and grows big, and the diamonds make him change.
 
 Your progress (unlocked rooms, diamonds, best gummy-bear count) is saved in the browser.
